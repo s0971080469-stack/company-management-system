@@ -3,11 +3,26 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { VEHICLE_DEADLINES, vehicleHasDeadline, vehicleDeadlineEntries } from "../src/vehicleDeadlines.js";
 
-test("停用車輛保留灰紫底，所有狀態統一窄版白底灰框黑字，保留到期警示優先順序", async () => {
+test("車輛清單改為唯讀狀態燈，狀態在編輯表單修改並保留警示底色", async () => {
   const app=await readFile(new URL("../src/App.jsx",import.meta.url),"utf8");
   assert.ok(app.includes('["停用", "#E6DDF0"]'));
   assert.match(app,/const rowColor = overdue \? "#FBEFF0" : flagged \? "#FFF7E5"[^;]*v.status === "停用" \? "#E6DDF0"/);
-  assert.ok(app.includes('style={{ width: 80, padding: "4px 8px", fontSize: 12, background: "#FFFFFF", color: "#000000", borderColor: "#D1D5DB", fontWeight: 700 }}'));
+  const view=app.slice(app.indexOf("export function VehiclesView"),app.indexOf("function VehicleForm"));
+  assert.ok(!view.includes("<Select"));
+  assert.ok(view.includes('{v.status || "未設定"}'));
+  for (const [status, color] of [["使用中", "#16836B"], ["保養中", "#B7791F"], ["停用", "#82649B"]]) {
+    assert.ok(app.includes(`"${status}": { light: "${color}"`));
+  }
+  assert.ok(view.includes("VEHICLE_STATUS_TONES[v.status] || VEHICLE_STATUS_FALLBACK"));
+  assert.ok(view.includes('minWidth: 66'));
+  assert.ok(view.includes('padding: "2px 7px", borderRadius: 6'));
+  assert.ok(view.includes('border: `1px solid ${statusTone.border}`, background: "#FFFFFF"'));
+  assert.ok(view.includes('statusTone.halo'));
+  assert.ok(view.includes('aria-hidden="true"'));
+  const form=app.slice(app.indexOf("function VehicleForm"),app.indexOf("const emptySysUser"));
+  assert.ok(form.includes('<Select value={f.status} onChange={set("status")}>'));
+  for (const status of ["使用中", "保養中", "停用"]) assert.ok(form.includes(`<option value="${status}">${status}</option>`));
+  assert.ok(form.includes("onSave(f)"));
 });
 
 test("原保險日期直接作為強制險，舊資料不會被修改或複製至任意險", () => {
