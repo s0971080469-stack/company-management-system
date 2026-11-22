@@ -1,0 +1,26 @@
+/* Approved dashboard-blue sidebar with champagne selection, shared with the D preview. */
+.sidebar-forest.sidebar-midnight {
+  /* A vertical spread keeps the dashboard blues legible across a tall, narrow sidebar. */
+  --sidebar-background:linear-gradient(180deg,#192c43 0%,#192c43 40%,#1b3045 70%,#20384d 100%);
+  --sidebar-line:#c5d8e426;
+  --sidebar-text:#e7f0f5;
+  --sidebar-muted:#bccfdd;
+  --sidebar-hover:#deedf516;
+  --sidebar-active-background:linear-gradient(110deg,#d4b580,#b89154);
+  --sidebar-active-text:#2c251c;
+  --sidebar-control:#243c51;
+  --sidebar-control-border:#506b80;
+  color:#f5f9fc !important;
+  border-right-color:#506b80;
+}
+.sidebar-midnight .sidebar-brand-orbit { background:transparent; border:0; border-radius:0; box-shadow:none; }
+.sidebar-midnight .sidebar-brand-header { background:transparent; }
+.sidebar-midnight .sidebar-brand-header::before { border-color:#c5d8e426; }
+.sidebar-midnight .sidebar-nav-list { scrollbar-color:#7893a7 transparent; }
+.sidebar-midnight .sidebar-nav-list::-webkit-scrollbar-thumb { background:#7893a7; }
+.sidebar-midnight .sidebar-nav-button[aria-current="page"] { box-shadow:0 2px 8px #11121a20, inset 0 1px 0 #ffffff20; }
+.sidebar-midnight .sidebar-nav-button[aria-current="page"]::before { background:#86622f; }
+.sidebar-midnight .sidebar-account { background:#0e1b2a14; }
+.sidebar-midnight .sidebar-account > div > span:last-child { color:#f5f9fc !important; }
+.sidebar-midnight .sidebar-account > button:hover { background:#deedf516 !important; }
+.sidebar-midnight button:focus-visible,.sidebar-midnight select:focus-visible { outline-color:#a5c5da; }

@@ -16,6 +16,9 @@ import PizZip from "pizzip";
 import Docxtemplater from "docxtemplater";
 import { renderAsync as renderDocxAsync } from "docx-preview";
 import DashboardOverview from "./DashboardOverview.jsx";
+import SidebarBrand from "./SidebarBrand.jsx";
+import "./SidebarForest.css";
+import "./SidebarMidnight.css";
 import BillingOverview from "./BillingOverview.jsx";
 import BillingFilters from "./BillingFilters.jsx";
 import ContractOverview from "./ContractOverview.jsx";
@@ -68,7 +71,7 @@ const FONT_DISPLAY = "'Noto Serif TC', 'Georgia', serif";
 const FONT_BODY = "'PingFang TC','Microsoft JhengHei','Segoe UI',system-ui,sans-serif";
 const FONT_NUM = "'JetBrains Mono','SFMono-Regular',Consolas,monospace";
 
-const NAV = [
+export const NAV = [
   { key: "dashboard", label: "總覽儀表板", icon: LayoutDashboard },
   { key: "employees", label: "人員管理", icon: Users },
   { key: "payroll", label: "薪資表管理", icon: Wallet },
@@ -1502,7 +1505,7 @@ export default function CompanyManagementSystem({ session }) {
       )}
 
       <div className={"app-sidebar" + (mobileNavOpen ? " nav-open" : "")}>
-        <Sidebar tab={tab} setTab={(k) => { setTab(k); setMobileNavOpen(false); }} nav={allowedNav} employees={employees} sysUsers={sysUsers} currentUserId={currentUserId} setCurrentUserId={persist.currentUserId} realIsAdmin={realIsAdmin} matchedUser={matchedUser} session={session} />
+        <Sidebar className="sidebar-forest sidebar-midnight" brandIcon={<SidebarBrand />} tab={tab} setTab={(k) => { setTab(k); setMobileNavOpen(false); }} nav={allowedNav} employees={employees} sysUsers={sysUsers} currentUserId={currentUserId} setCurrentUserId={persist.currentUserId} realIsAdmin={realIsAdmin} matchedUser={matchedUser} session={session} />
       </div>
 
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
@@ -1542,35 +1545,35 @@ export default function CompanyManagementSystem({ session }) {
 }
 
 /* ---------------- Sidebar ---------------- */
-function Sidebar({ tab, setTab, nav, employees, sysUsers, currentUserId, setCurrentUserId, realIsAdmin, matchedUser, session }) {
+export function Sidebar({ tab, setTab, nav, employees, sysUsers, currentUserId, setCurrentUserId, realIsAdmin, matchedUser, session, brandIcon, className, onSignOut = () => supabase.auth.signOut() }) {
   const active = employees.filter((e) => e.status === "在職").length;
   return (
-    <div style={{ width: 232, height: "100%", minHeight: 0, overflow: "hidden", background: THEME.ink, color: "#fff", display: "flex", flexDirection: "column", flexShrink: 0 }}>
-      <div style={{ padding: "24px 22px 18px", borderBottom: `1px solid ${THEME.inkSoft}` }}>
+    <div className={className} style={{ width: 232, height: "100%", minHeight: 0, overflow: "hidden", background: `var(--sidebar-background, ${THEME.ink})`, color: "#fff", display: "flex", flexDirection: "column", flexShrink: 0 }}>
+      <div className="sidebar-brand-header" style={{ padding: "var(--sidebar-brand-padding, 24px 22px 18px)", borderBottom: `1px solid var(--sidebar-line, ${THEME.inkSoft})` }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div style={{ width: 34, height: 34, borderRadius: 8, background: THEME.brass, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {brandIcon ?? <div style={{ width: 34, height: 34, borderRadius: 8, background: THEME.brass, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Building2 size={17} color="#fff" />
-          </div>
+          </div>}
           <div>
             <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15.5, letterSpacing: 0.5 }}>公司管理系統</div>
-            <div style={{ fontSize: 10.5, color: "#9BA2B5", letterSpacing: 1 }}>COMPANY OS</div>
+            <div style={{ fontSize: 10.5, color: "var(--sidebar-muted, #9BA2B5)", letterSpacing: 1 }}>COMPANY OS</div>
           </div>
         </div>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, padding: "14px 12px", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+      <div className="sidebar-nav-list" style={{ flex: 1, minHeight: 0, padding: "14px 12px", overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
         {nav.map((n, i) => {
           const isActive = tab === n.key;
           return (
-            <button key={n.key} onClick={() => setTab(n.key)}
+            <button key={n.key} className="sidebar-nav-button" aria-current={isActive ? "page" : undefined} onClick={() => setTab(n.key)}
               style={{
                 display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "10px 12px",
                 marginBottom: 3, borderRadius: 8, border: "none", cursor: "pointer", textAlign: "left",
-                background: isActive ? THEME.brass : "transparent",
-                color: isActive ? "#fff" : "#C7CBD9", fontSize: 13.5, fontWeight: isActive ? 700 : 500,
+                background: isActive ? `var(--sidebar-active-background, ${THEME.brass})` : "transparent",
+                color: isActive ? "var(--sidebar-active-text, #fff)" : "var(--sidebar-text, #C7CBD9)", fontSize: 13.5, fontWeight: isActive ? 700 : 500,
                 transition: "all .15s",
               }}
-              onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = THEME.inkSoft; }}
+              onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = `var(--sidebar-hover, ${THEME.inkSoft})`; }}
               onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = "transparent"; }}
             >
               <span style={{ fontFamily: FONT_NUM, fontSize: 10.5, opacity: isActive ? 0.85 : 0.45, width: 16 }}>{String(i + 1).padStart(2, "0")}</span>
@@ -1582,33 +1585,33 @@ function Sidebar({ tab, setTab, nav, employees, sysUsers, currentUserId, setCurr
         })}
       </div>
 
-      <div style={{ flexShrink: 0, padding: "14px 22px calc(16px + env(safe-area-inset-bottom, 0px))", borderTop: `1px solid ${THEME.inkSoft}` }}>
-        <div style={{ fontSize: 10.5, color: "#8B93A8", letterSpacing: 0.5, marginBottom: 6 }}>目前身分</div>
+      <div className="sidebar-account" style={{ flexShrink: 0, padding: "14px 22px calc(16px + env(safe-area-inset-bottom, 0px))", borderTop: `1px solid var(--sidebar-line, ${THEME.inkSoft})` }}>
+        <div style={{ fontSize: 10.5, color: "var(--sidebar-muted, #8B93A8)", letterSpacing: 0.5, marginBottom: 6 }}>目前身分</div>
         {realIsAdmin ? (
           <Select
             value={currentUserId}
             onChange={(e) => setCurrentUserId(e.target.value)}
-            style={{ width: "100%", background: THEME.inkSoft, color: "#fff", border: `1px solid ${THEME.inkFaint}`, marginBottom: 10 }}
+            style={{ width: "100%", background: `var(--sidebar-control, ${THEME.inkSoft})`, color: "#fff", border: `1px solid var(--sidebar-control-border, ${THEME.inkFaint})`, marginBottom: 10 }}
           >
             <option value="">夏碩亞（完整權限）</option>
             {sysUsers.map((u) => <option key={u.id} value={u.id}>{u.name}（{u.role}）</option>)}
           </Select>
         ) : (
-          <div style={{ width: "100%", background: THEME.inkSoft, border: `1px solid ${THEME.inkFaint}`, borderRadius: 8, padding: "8px 10px", fontSize: 12.5, marginBottom: 10 }}>
+          <div style={{ width: "100%", background: `var(--sidebar-control, ${THEME.inkSoft})`, border: `1px solid var(--sidebar-control-border, ${THEME.inkFaint})`, borderRadius: 8, padding: "8px 10px", fontSize: 12.5, marginBottom: 10 }}>
             {matchedUser?.name}（{matchedUser?.role}）
           </div>
         )}
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, fontSize: 11.5, color: "#8B93A8" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, fontSize: 11.5, color: "var(--sidebar-muted, #8B93A8)" }}>
           <span>在職人數</span><span style={{ fontFamily: FONT_NUM, color: "#fff" }}>{active}</span>
         </div>
         {session?.user?.email && (
-          <div style={{ color: "#8B93A8", fontSize: 11, marginTop: 8, wordBreak: "break-all" }}>登入帳號：{session.user.email}</div>
+          <div style={{ color: "var(--sidebar-muted, #8B93A8)", fontSize: 11, marginTop: 8, wordBreak: "break-all" }}>登入帳號：{session.user.email}</div>
         )}
         <button
-          onClick={() => supabase.auth.signOut()}
+          onClick={onSignOut}
           style={{
             marginTop: 10, width: "100%", padding: "8px 0", borderRadius: 7,
-            border: `1px solid ${THEME.inkFaint}`, background: "transparent", color: "#C7CBD9",
+            border: `1px solid var(--sidebar-control-border, ${THEME.inkFaint})`, background: "transparent", color: "var(--sidebar-text, #C7CBD9)",
             fontSize: 12, cursor: "pointer",
           }}
         >

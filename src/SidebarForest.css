@@ -1,0 +1,27 @@
+/* Shared opt-in sidebar structure. The approved midnight theme overrides these base colors. */
+.sidebar-forest {
+  --sidebar-background:radial-gradient(ellipse at 0% 0%, #b69c7e30, transparent 45%), linear-gradient(165deg, #514842 0%, #3b3634 45%, #272629 100%);
+  --sidebar-line:#e6d5c126;
+  --sidebar-text:#f0e8df;
+  --sidebar-muted:#c5bdb4;
+  --sidebar-brand-padding:20px 18px 18px;
+  --sidebar-hover:#f5e4cf12;
+  --sidebar-active-background:linear-gradient(110deg, #eee0cc, #d7c0a3);
+  --sidebar-active-text:#4b3b2d;
+  --sidebar-control:#49413b;
+  --sidebar-control-border:#776a5e;
+  border-right:1px solid #776a5e;
+}
+.sidebar-forest .sidebar-brand-header { position:relative; flex-shrink:0; overflow:hidden; background:radial-gradient(ellipse at 12% 50%, #e6cba21c, transparent 75%); }
+.sidebar-forest .sidebar-brand-header::before { content:""; position:absolute; width:155px; height:155px; right:-40px; top:-105px; border:1px solid #ffe8cf12; border-radius:50%; pointer-events:none; }
+.sidebar-forest .sidebar-brand-header > div { position:relative; }
+.sidebar-forest .sidebar-nav-list { scrollbar-width:thin; scrollbar-color:#988a7d transparent; overscroll-behavior:contain; }
+.sidebar-forest .sidebar-nav-list::-webkit-scrollbar { width:5px; }
+.sidebar-forest .sidebar-nav-list::-webkit-scrollbar-track { background:transparent; }
+.sidebar-forest .sidebar-nav-list::-webkit-scrollbar-thumb { background:#988a7d; border-radius:6px; }
+.sidebar-forest .sidebar-nav-button { position:relative; }
+.sidebar-forest .sidebar-nav-button[aria-current="page"] { box-shadow:0 2px 9px #1b130b33, inset 0 1px 0 #ffffff80; }
+.sidebar-forest .sidebar-nav-button[aria-current="page"]::before { content:""; position:absolute; left:0; top:11px; bottom:11px; width:3px; border-radius:0 3px 3px 0; background:#a17b4e; }
+.sidebar-forest .sidebar-account { background:#1d1b1c38; }
+.sidebar-forest .sidebar-account > button:hover { background:#f5e4cf12 !important; }
+.sidebar-forest button:focus-visible,.sidebar-forest select:focus-visible { outline:2px solid #ead3b2; outline-offset:2px; }

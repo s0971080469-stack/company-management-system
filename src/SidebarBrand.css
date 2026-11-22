@@ -1,0 +1,26 @@
+.sidebar-brand-orbit { display:block; width:42px; height:42px; flex:0 0 42px; border-radius:12px; background:radial-gradient(ellipse at 50% 45%, #716b6355, transparent 75%), #242527; box-shadow:0 0 0 1px #e7dcc22b, 0 3px 10px #1714124d, inset 0 1px 0 #fff3de1a; pointer-events:none; }
+.sidebar-brand-orbit > svg { display:block; width:100%; height:100%; overflow:visible; }
+.sidebar-brand-orbit .bio-orbit-back { transform-origin:48px 48px; animation:bio-orbit-spin 16s linear infinite reverse; }
+.sidebar-brand-orbit .bio-orbit-front { transform-origin:48px 48px; animation:bio-orbit-spin 11s linear infinite; }
+.sidebar-brand-orbit .bio-platform { stroke-dasharray:18 82; animation:bio-platform-flow 7s linear infinite; }
+.sidebar-brand-orbit .bio-aura { transform-origin:48px 43px; animation:bio-aura-breathe 6s ease-in-out infinite; }
+.sidebar-brand-orbit .bio-ripple { transform-origin:48px 84px; animation:bio-root-ripple 6s ease-out infinite; }
+.sidebar-brand-orbit .bio-canopy { transform-origin:48px 81px; animation:bio-tree-sway 6s ease-in-out infinite; }
+.sidebar-brand-orbit .bio-sap { stroke-dasharray:14 106; animation:bio-sap-flow 5s linear infinite; }
+.sidebar-brand-orbit .bio-branch-right { animation-delay:-2.5s; }
+.sidebar-brand-orbit .bio-leaf { animation:bio-leaf-wave 4.6s ease-in-out infinite; }
+.sidebar-brand-orbit .bio-left { transform-origin:32px 44px; animation-delay:-.8s; }
+.sidebar-brand-orbit .bio-right { transform-origin:63px 41px; animation-delay:-2.4s; }
+.sidebar-brand-orbit .bio-crown { transform-origin:48px 37px; animation-duration:5.4s; animation-delay:-3s; }
+.sidebar-brand-orbit .bio-leaf-glow { animation:bio-leaf-light 5s ease-in-out infinite; }
+.sidebar-brand-orbit .bio-second { animation-delay:-2.5s; }
+.sidebar-brand-orbit[data-paused="true"] * { animation-play-state:paused !important; }
+@keyframes bio-orbit-spin { to { transform:rotate(360deg); } }
+@keyframes bio-platform-flow { to { stroke-dashoffset:-100; } }
+@keyframes bio-aura-breathe { 0%,100% { opacity:.35; transform:scale(.88); } 50% { opacity:.9; transform:scale(1.08); } }
+@keyframes bio-root-ripple { 0% { opacity:0; transform:scale(.7); } 25% { opacity:.5; } 100% { opacity:0; transform:scale(1.45); } }
+@keyframes bio-tree-sway { 0%,100% { transform:rotate(-2deg); } 50% { transform:rotate(2deg); } }
+@keyframes bio-sap-flow { to { stroke-dashoffset:-120; } }
+@keyframes bio-leaf-wave { 0%,100% { transform:rotate(-7deg) scale(.97); } 50% { transform:rotate(7deg) scale(1.03); } }
+@keyframes bio-leaf-light { 0%,100% { opacity:.6; } 50% { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .sidebar-brand-orbit * { animation:none !important; } }
