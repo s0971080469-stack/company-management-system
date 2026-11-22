@@ -602,6 +602,9 @@ function StatCard({ label, value, sub, subNode, icon: Icon, tone = "brass" }) {
 function StatusBadge({ status }) {
   const map = {
     "在職": { bg: THEME.successSoft, fg: THEME.success },
+    "使用中": { bg: THEME.successSoft, fg: THEME.success },
+    "保養中": { bg: THEME.warnSoft, fg: THEME.warn },
+    "停用": { bg: "#FCE2EB", fg: "#9B3459" },
     "離職": { bg: "#EEEEEE", fg: THEME.muted },
     "待發放": { bg: THEME.warnSoft, fg: THEME.warn },
     "待批准": { bg: THEME.warnSoft, fg: THEME.warn },
@@ -5783,12 +5786,6 @@ function ContractForm({ data, vendors, sysUsers, isAdmin, onSave, onCancel }) {
    VEHICLES (車輛管理)
 ========================================================= */
 const emptyVehicle = { plate: "", model: "", driverId: "", dept: "", purchaseDate: "", insuranceExpiry: "", voluntaryInsuranceExpiry: "", inspectionExpiry: "", status: "使用中", note: "" };
-const VEHICLE_STATUS_TONES = {
-  "使用中": { light: "#16836B", ink: "#17634F", background: "#F1FBF7", border: "#B9DED0", halo: "#D6EFE5" },
-  "保養中": { light: "#B7791F", ink: "#815317", background: "#FFF9EE", border: "#E8D2A8", halo: "#F5E7CA" },
-  "停用": { light: "#82649B", ink: "#624679", background: "#F8F4FC", border: "#D8C8E5", halo: "#EBE1F3" },
-};
-const VEHICLE_STATUS_FALLBACK = { light: "#6B7280", ink: "#4B5563", background: "#F9FAFB", border: "#D1D5DB", halo: "#E5E7EB" };
 
 export function VehiclesView({ ctx }) {
   const { vehicles, employees, persist, askDelete } = ctx;
@@ -5838,7 +5835,6 @@ export function VehiclesView({ ctx }) {
             const flagged = vehicleHasDeadline(v, isExpiringSoon);
             const overdue = vehicleHasDeadline(v, isOverdue);
             const rowColor = overdue ? "#FBEFF0" : flagged ? "#FFF7E5" : v.status === "使用中" ? "#EAF5F1" : v.status === "保養中" ? "#ECF2FB" : v.status === "停用" ? "#E6DDF0" : THEME.surface;
-            const statusTone = VEHICLE_STATUS_TONES[v.status] || VEHICLE_STATUS_FALLBACK;
             return (
               <tr key={v.id} style={{ background: rowColor }}>
                 <td style={{ ...td, fontFamily: FONT_NUM }}><strong>{v.plate}</strong></td>
@@ -5849,10 +5845,7 @@ export function VehiclesView({ ctx }) {
                 <td style={td}>{v.voluntaryInsuranceExpiry ? fmtDate(v.voluntaryInsuranceExpiry) : "—"}</td>
                 <td style={td}>{v.inspectionExpiry ? fmtDate(v.inspectionExpiry) : "—"}</td>
                 <td style={td}>
-                  <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 66, boxSizing: "border-box", padding: "2px 7px", borderRadius: 6, border: `1px solid ${statusTone.border}`, background: "#FFFFFF", whiteSpace: "nowrap", fontSize: 12, lineHeight: "18px", color: statusTone.ink, fontWeight: 600 }}>
-                    <span aria-hidden="true" style={{ width: 6, height: 6, flexShrink: 0, borderRadius: "50%", background: statusTone.light, boxShadow: `0 0 0 2px ${statusTone.halo}` }} />
-                    {v.status || "未設定"}
-                  </span>
+                  <StatusBadge status={v.status || "未設定"} />
                 </td>
                 <td style={{ ...td, textAlign: "right" }}>
                   <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>

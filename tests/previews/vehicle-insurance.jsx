@@ -16,7 +16,7 @@ function Preview() {
   ]);
   const [notice, setNotice] = useState("");
   return <main style={{padding:24, minHeight:"100vh", background:"#f3f3ef"}}>
-    <div style={{padding:14,marginBottom:18,borderRadius:10,background:"#eaf3f8",color:"#244858"}}>車輛管理測試｜全部為模擬資料，不讀寫正式資料、不發送通知。清單以狀態燈顯示，請點「編輯」修改狀態並儲存；重新整理即恢復。</div>
+    <div style={{padding:14,marginBottom:18,borderRadius:10,background:"#eaf3f8",color:"#244858"}}>車輛管理測試｜全部為模擬資料，不讀寫正式資料、不發送通知。清單以狀態標籤顯示，請點「編輯」修改狀態並儲存；重新整理即恢復。</div>
     {notice && <p role="status">{notice}</p>}
     <VehiclesView ctx={{vehicles,employees:[],persist:{vehicles:rows=>{setVehicles(rows);setNotice("模擬資料已儲存，正式資料未變更。");}},askDelete:()=>setNotice("此頁不執行刪除。")}}/>
   </main>;
