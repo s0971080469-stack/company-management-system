@@ -5842,7 +5842,7 @@ export function VehiclesView({ ctx }) {
                 <td style={td}>{v.voluntaryInsuranceExpiry ? fmtDate(v.voluntaryInsuranceExpiry) : "—"}</td>
                 <td style={td}>{v.inspectionExpiry ? fmtDate(v.inspectionExpiry) : "—"}</td>
                 <td style={td}>
-                  <Select value={v.status} onChange={(e) => persist.vehicles(vehicles.map((x) => x.id === v.id ? { ...x, status: e.target.value } : x))} style={{ padding: "4px 8px", fontSize: 12, ...(v.status === "停用" ? { background: "#E6DDF0", color: "#573A73", borderColor: "#9A7CB4", fontWeight: 700 } : {}) }}>
+                  <Select value={v.status} onChange={(e) => persist.vehicles(vehicles.map((x) => x.id === v.id ? { ...x, status: e.target.value } : x))} style={{ width: 80, padding: "4px 8px", fontSize: 12, background: "#FFFFFF", color: "#000000", borderColor: "#D1D5DB", fontWeight: 700 }}>
                     <option value="使用中">使用中</option>
                     <option value="保養中">保養中</option>
                     <option value="停用">停用</option>

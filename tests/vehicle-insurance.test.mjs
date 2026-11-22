@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { VEHICLE_DEADLINES, vehicleHasDeadline, vehicleDeadlineEntries } from "../src/vehicleDeadlines.js";
 
-test("停用車輛使用一致灰紫底與深紫粗體狀態，保留到期警示優先順序", async () => {
+test("停用車輛保留灰紫底，所有狀態統一窄版白底灰框黑字，保留到期警示優先順序", async () => {
   const app=await readFile(new URL("../src/App.jsx",import.meta.url),"utf8");
   assert.ok(app.includes('["停用", "#E6DDF0"]'));
   assert.match(app,/const rowColor = overdue \? "#FBEFF0" : flagged \? "#FFF7E5"[^;]*v.status === "停用" \? "#E6DDF0"/);
-  assert.ok(app.includes('v.status === "停用" ? { background: "#E6DDF0", color: "#573A73", borderColor: "#9A7CB4", fontWeight: 700 }'));
+  assert.ok(app.includes('style={{ width: 80, padding: "4px 8px", fontSize: 12, background: "#FFFFFF", color: "#000000", borderColor: "#D1D5DB", fontWeight: 700 }}'));
 });
 
 test("原保險日期直接作為強制險，舊資料不會被修改或複製至任意險", () => {
