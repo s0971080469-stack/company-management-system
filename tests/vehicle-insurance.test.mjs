@@ -5,8 +5,8 @@ import { VEHICLE_DEADLINES, vehicleHasDeadline, vehicleDeadlineEntries } from ".
 
 test("車輛清單使用與人員在職相同的純文字標籤，狀態在編輯表單修改並保留警示底色", async () => {
   const app=await readFile(new URL("../src/App.jsx",import.meta.url),"utf8");
-  assert.ok(app.includes('["停用", "#E6DDF0"]'));
-  assert.match(app,/const rowColor = overdue \? "#FBEFF0" : flagged \? "#FFF7E5"[^;]*v.status === "停用" \? "#E6DDF0"/);
+  assert.ok(app.includes('["停用", "#F0F1F3"]'));
+  assert.match(app,/const rowColor = overdue \? "#FBEFF0" : flagged \? "#FFF7E5"[^;]*v.status === "停用" \? "#F0F1F3"/);
   const view=app.slice(app.indexOf("export function VehiclesView"),app.indexOf("function VehicleForm"));
   assert.ok(!view.includes("<Select"));
   assert.ok(view.includes('<StatusBadge status={v.status || "未設定"} />'));

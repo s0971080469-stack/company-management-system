@@ -5823,7 +5823,7 @@ export function VehiclesView({ ctx }) {
       ) : (
         <>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12, fontSize: 12, color: THEME.text }}>
-          {[["已逾期", "#FBEFF0"], ["30天內到期（含今日）", "#FFF7E5"], ["使用中", "#EAF5F1"], ["保養中", "#ECF2FB"], ["停用", "#E6DDF0"]].map(([label, color]) => (
+          {[["已逾期", "#FBEFF0"], ["30天內到期（含今日）", "#FFF7E5"], ["使用中", "#EAF5F1"], ["保養中", "#ECF2FB"], ["停用", "#F0F1F3"]].map(([label, color]) => (
             <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
               <span style={{ width: 14, height: 14, background: color, border: "1px solid #B8B6AA", borderRadius: 3 }} />{label}
             </span>
@@ -5834,7 +5834,7 @@ export function VehiclesView({ ctx }) {
           {filtered.map((v) => {
             const flagged = vehicleHasDeadline(v, isExpiringSoon);
             const overdue = vehicleHasDeadline(v, isOverdue);
-            const rowColor = overdue ? "#FBEFF0" : flagged ? "#FFF7E5" : v.status === "使用中" ? "#EAF5F1" : v.status === "保養中" ? "#ECF2FB" : v.status === "停用" ? "#E6DDF0" : THEME.surface;
+            const rowColor = overdue ? "#FBEFF0" : flagged ? "#FFF7E5" : v.status === "使用中" ? "#EAF5F1" : v.status === "保養中" ? "#ECF2FB" : v.status === "停用" ? "#F0F1F3" : THEME.surface;
             return (
               <tr key={v.id} style={{ background: rowColor }}>
                 <td style={{ ...td, fontFamily: FONT_NUM }}><strong>{v.plate}</strong></td>
