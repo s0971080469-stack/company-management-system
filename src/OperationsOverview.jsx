@@ -4,6 +4,7 @@ import "./BillingOverview.css";
 import "./CompactOverview.css";
 import "./OperationsOverview.css";
 import CompanyFilterButton from "./CompanyFilterButton.jsx";
+import { vehicleDeadlineEntries } from "./vehicleDeadlines.js";
 
 const PAGES = {
   tracking: { title:"每月請款追蹤", eyebrow:"BILLING TRACKER · 請款作業", description:"依月份追蹤契約請款，集中管理本期金額與掃描文件。", section:"請款概況" },
@@ -51,7 +52,7 @@ export function OperationsSearch({label,query,onChange}) {
   return <label className="operations-search"><Search size={16} aria-hidden="true"/><input type="search" aria-label={label} placeholder={label} value={query} onChange={e=>onChange(e.target.value)}/></label>;
 }
 export function VehicleReminders({overdue=[],expiring=[],isOverdue,isExpiringSoon,daysUntil}) {
-  return <div className="operations-vehicle-reminders">{[{rows:overdue,late:true},{rows:expiring,late:false}].filter(group=>group.rows.length).map(({rows,late})=><section key={String(late)} className={`operations-reminder ${late?"is-late":""}`} aria-label={late?"車輛逾期提醒":"車輛到期提醒"}><div className="operations-reminder-heading"><AlertCircle size={18} aria-hidden="true"/><h3>{late?"保險／驗車已逾期":"保險／驗車 30 天內到期"}</h3><span>{rows.length} 輛</span></div><ul tabIndex={0} aria-label={late?"逾期車輛明細":"即將到期車輛明細"}>{rows.map(v=><li key={v.id}><strong>{v.plate}<small>{v.model||"未填車型"}</small></strong><div>{[["保險",v.insuranceExpiry],["驗車",v.inspectionExpiry]].filter(([,date])=>late?isOverdue(date):isExpiringSoon(date)).map(([label,date])=><span key={label}>{label}{late?`已逾期 ${-daysUntil(date)} 天`:daysUntil(date)===0?"今日到期":`剩 ${daysUntil(date)} 天`}</span>)}</div></li>)}</ul></section>)}</div>;
+  return <div className="operations-vehicle-reminders">{[{rows:overdue,late:true},{rows:expiring,late:false}].filter(group=>group.rows.length).map(({rows,late})=><section key={String(late)} className={`operations-reminder ${late?"is-late":""}`} aria-label={late?"車輛逾期提醒":"車輛到期提醒"}><div className="operations-reminder-heading"><AlertCircle size={18} aria-hidden="true"/><h3>{late?"保險／驗車已逾期":"保險／驗車 30 天內到期"}</h3><span>{rows.length} 輛</span></div><ul tabIndex={0} aria-label={late?"逾期車輛明細":"即將到期車輛明細"}>{rows.map(v=><li key={v.id}><strong>{v.plate}<small>{v.model||"未填車型"}</small></strong><div>{vehicleDeadlineEntries(v).filter(([,date])=>late?isOverdue(date):isExpiringSoon(date)).map(([label,date])=><span key={label}>{label}{late?`已逾期 ${-daysUntil(date)} 天`:daysUntil(date)===0?"今日到期":`剩 ${daysUntil(date)} 天`}</span>)}</div></li>)}</ul></section>)}</div>;
 }
 export function AttendanceControls({time,date,employeeControl,actions,locationControl}) {
   return <section className="operations-attendance-controls" aria-label="打卡操作區"><div className="operations-clock"><div className="operations-clock-time"><span><Clock size={16} aria-hidden="true"/>打卡鐘 · PUNCH CLOCK</span><strong>{time}</strong><p>{date}</p></div><div className="operations-clock-actions">{employeeControl}<div>{actions}</div></div></div><div className="operations-location"><div className="operations-location-heading"><MapPin size={18} aria-hidden="true"/><h3>打卡地點設定</h3></div>{locationControl}</div></section>;

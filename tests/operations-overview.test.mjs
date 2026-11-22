@@ -107,7 +107,7 @@ test("新增按鈕與公司、收入支出篩選回呼保持原值與配色",()=
 test("車輛提醒完整保留車牌、車型、到期日數、今日及雙重提醒",()=>{
   const {vehicles}=operationsFixture();const overdue=vehicles.filter(v=>isOverdue(v.insuranceExpiry)||isOverdue(v.inspectionExpiry));const expiring=vehicles.filter(v=>isExpiringSoon(v.insuranceExpiry)||isExpiringSoon(v.inspectionExpiry));
   const html=render(VehicleReminders,{overdue,expiring,isOverdue,isExpiringSoon,daysUntil});
-  for(const text of ["DEMO-100","示範工作車","保險已逾期 3 天","驗車剩 12 天","保險剩 5 天","驗車今日到期"]) assert.ok(html.includes(text),text);
+  for(const text of ["DEMO-100","示範工作車","強制險已逾期 3 天","驗車剩 12 天","強制險剩 5 天","驗車今日到期"]) assert.ok(html.includes(text),text);
   assert.equal((html.match(/DEMO-100/g)||[]).length,2);
   assert.ok(!render(VehicleReminders,{overdue:[],expiring:[]}).includes("<section"));
 });

@@ -36,6 +36,7 @@ import { OperationsOverview, OperationsFilters, OperationsSearch, VehicleReminde
 import { PermissionsOverview, PermissionSectionHeading } from "./AdministrationOverview.jsx";
 import { quoteOverviewStats, invoiceOverviewStats } from "./salesOverview.js";
 import { filterPersonnel, personnelFilterYear, personnelSiteFilterOptions } from "./personnelFilters.js";
+import { VEHICLE_DEADLINES, vehicleHasDeadline } from "./vehicleDeadlines.js";
 import WebsiteInbox from "./WebsiteInbox.jsx";
 import { payrollSiteOf, payrollNetAmount, payrollReleaseStatus } from "./payrollApproval.js";
 
@@ -1656,8 +1657,8 @@ function Dashboard({ ctx }) {
   const isOverdue = (d) => d && dateOnly(d) < today;
   const daysOverdue = (d) => Math.round((today - dateOnly(d)) / (1000 * 60 * 60 * 24));
   const expiringContracts = (contracts || []).filter((c) => c.status === "生效中" && isExpiringSoon(c.endDate, 30));
-  const expiringVehicles = (vehicles || []).filter((v) => isExpiringSoon(v.insuranceExpiry, 30) || isExpiringSoon(v.inspectionExpiry, 30));
-  const overdueVehicles = (vehicles || []).filter((v) => isOverdue(v.insuranceExpiry) || isOverdue(v.inspectionExpiry));
+  const expiringVehicles = (vehicles || []).filter((v) => vehicleHasDeadline(v, d => isExpiringSoon(d, 30)));
+  const overdueVehicles = (vehicles || []).filter((v) => vehicleHasDeadline(v, isOverdue));
 
   // 保險／驗車到期日超過 1 天還沒處理，自動傳「系統通知」給行政跟夏碩亞角色，不用等他們自己發現。
   // 用 xxxOverdueNotifiedFor 記錄「已經針對哪一個到期日通知過」，避免同一輛車同一個到期日每次開儀表板都重複發送；
@@ -1677,18 +1678,15 @@ function Dashboard({ ctx }) {
     const pending = [];
     vehicles.forEach((v) => {
       const patch = {};
-      const insKey = `${v.id}:insurance:${v.insuranceExpiry}`;
-      if (v.insuranceExpiry && isOverdue(v.insuranceExpiry) && v.insuranceOverdueNotifiedFor !== v.insuranceExpiry && !notifiedInFlightRef.current.has(insKey)) {
-        notifiedInFlightRef.current.add(insKey);
-        pending.push({ content: `系統通知：車輛 ${v.plate || "（未填車牌）"} 保險已逾期 ${daysOverdue(v.insuranceExpiry)} 天（到期日 ${fmtDate(v.insuranceExpiry)}），請盡快處理。` });
-        patch.insuranceOverdueNotifiedFor = v.insuranceExpiry;
-      }
-      const inspKey = `${v.id}:inspection:${v.inspectionExpiry}`;
-      if (v.inspectionExpiry && isOverdue(v.inspectionExpiry) && v.inspectionOverdueNotifiedFor !== v.inspectionExpiry && !notifiedInFlightRef.current.has(inspKey)) {
-        notifiedInFlightRef.current.add(inspKey);
-        pending.push({ content: `系統通知：車輛 ${v.plate || "（未填車牌）"} 驗車已逾期 ${daysOverdue(v.inspectionExpiry)} 天（到期日 ${fmtDate(v.inspectionExpiry)}），請盡快處理。` });
-        patch.inspectionOverdueNotifiedFor = v.inspectionExpiry;
-      }
+      VEHICLE_DEADLINES.forEach(({ key, label, kind, notifiedKey }) => {
+        const date = v[key];
+        const notificationKey = `${v.id}:${kind}:${date}`;
+        if (date && isOverdue(date) && v[notifiedKey] !== date && !notifiedInFlightRef.current.has(notificationKey)) {
+          notifiedInFlightRef.current.add(notificationKey);
+          pending.push({ content: `系統通知：車輛 ${v.plate || "（未填車牌）"} ${label}已逾期 ${daysOverdue(date)} 天（到期日 ${fmtDate(date)}），請盡快處理。` });
+          patch[notifiedKey] = date;
+        }
+      });
       if (Object.keys(patch).length) pending.push({ vehicleId: v.id, patch });
     });
     const messages = pending.filter((p) => p.content);
@@ -1712,8 +1710,9 @@ function Dashboard({ ctx }) {
       } catch (err) {
         console.error("保險／驗車逾期通知傳送失敗", err);
         patches.forEach((p) => {
-          if (p.patch.insuranceOverdueNotifiedFor) notifiedInFlightRef.current.delete(`${p.vehicleId}:insurance:${p.patch.insuranceOverdueNotifiedFor}`);
-          if (p.patch.inspectionOverdueNotifiedFor) notifiedInFlightRef.current.delete(`${p.vehicleId}:inspection:${p.patch.inspectionOverdueNotifiedFor}`);
+          VEHICLE_DEADLINES.forEach(({ kind, notifiedKey }) => {
+            if (p.patch[notifiedKey]) notifiedInFlightRef.current.delete(`${p.vehicleId}:${kind}:${p.patch[notifiedKey]}`);
+          });
         });
       }
     })();
@@ -1861,7 +1860,7 @@ function Dashboard({ ctx }) {
   if (overduePayments.length) alerts.push({ key: "overdue-payments", target: "billing", tone: "danger", label: `${overduePayments.length} 筆已核准款項逾期未付款` });
   [
     { key: "contracts", target: "contracts", rows: expiringContracts, label: "份契約", unit: "份", days: 30, dueToday: (c) => isToday(c.endDate) },
-    { key: "vehicles", target: "vehicles", rows: expiringVehicles, label: "輛車保險／驗車", unit: "輛", days: 30, dueToday: (v) => isToday(v.insuranceExpiry) || isToday(v.inspectionExpiry) },
+    { key: "vehicles", target: "vehicles", rows: expiringVehicles, label: "輛車保險／驗車", unit: "輛", days: 30, dueToday: (v) => vehicleHasDeadline(v, isToday) },
     { key: "payments", target: "billing", rows: duePayments, label: "筆應付款項", unit: "筆", days: 5, dueToday: (b) => isToday(b.plannedPaymentDate) },
   ].forEach(({ key, target, rows, label, unit, days, dueToday }) => {
     if (!rows.length) return;
@@ -5783,9 +5782,9 @@ function ContractForm({ data, vendors, sysUsers, isAdmin, onSave, onCancel }) {
 /* =========================================================
    VEHICLES (車輛管理)
 ========================================================= */
-const emptyVehicle = { plate: "", model: "", driverId: "", dept: "", purchaseDate: "", insuranceExpiry: "", inspectionExpiry: "", status: "使用中", note: "" };
+const emptyVehicle = { plate: "", model: "", driverId: "", dept: "", purchaseDate: "", insuranceExpiry: "", voluntaryInsuranceExpiry: "", inspectionExpiry: "", status: "使用中", note: "" };
 
-function VehiclesView({ ctx }) {
+export function VehiclesView({ ctx }) {
   const { vehicles, employees, persist, askDelete } = ctx;
   const [modal, setModal] = useState(null);
   const [query, setQuery] = useState("");
@@ -5806,8 +5805,8 @@ function VehiclesView({ ctx }) {
   const isExpiringSoon = (d) => d && dateOnly(d) <= soon && dateOnly(d) >= today;
   const daysUntil = (d) => Math.round((dateOnly(d) - today) / (1000 * 60 * 60 * 24));
   const isOverdue = (d) => d && dateOnly(d) < today;
-  const expiringVehicles = vehicles.filter((v) => isExpiringSoon(v.insuranceExpiry) || isExpiringSoon(v.inspectionExpiry));
-  const overdueVehicles = vehicles.filter((v) => isOverdue(v.insuranceExpiry) || isOverdue(v.inspectionExpiry));
+  const expiringVehicles = vehicles.filter((v) => vehicleHasDeadline(v, isExpiringSoon));
+  const overdueVehicles = vehicles.filter((v) => vehicleHasDeadline(v, isOverdue));
 
   return (
     <div>
@@ -5821,18 +5820,18 @@ function VehiclesView({ ctx }) {
       ) : (
         <>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12, fontSize: 12, color: THEME.text }}>
-          {[["已逾期", "#FBEFF0"], ["30天內到期（含今日）", "#FFF7E5"], ["使用中", "#EAF5F1"], ["保養中", "#ECF2FB"], ["停用", "#F0F1F5"]].map(([label, color]) => (
+          {[["已逾期", "#FBEFF0"], ["30天內到期（含今日）", "#FFF7E5"], ["使用中", "#EAF5F1"], ["保養中", "#ECF2FB"], ["停用", "#E6DDF0"]].map(([label, color]) => (
             <span key={label} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
               <span style={{ width: 14, height: 14, background: color, border: "1px solid #B8B6AA", borderRadius: 3 }} />{label}
             </span>
           ))}
           <span style={{ color: THEME.muted }}>到期提醒優先顯示</span>
         </div>
-        <Table columns={["車牌號碼", "廠牌型號", "使用人", "部門", "保險到期日", "驗車到期日", "狀態", ""]}>
+        <Table columns={["車牌號碼", "廠牌型號", "使用人", "部門", "強制險到期日", "任意險到期日", "驗車到期日", "狀態", ""]}>
           {filtered.map((v) => {
-            const flagged = isExpiringSoon(v.insuranceExpiry) || isExpiringSoon(v.inspectionExpiry);
-            const overdue = isOverdue(v.insuranceExpiry) || isOverdue(v.inspectionExpiry);
-            const rowColor = overdue ? "#FBEFF0" : flagged ? "#FFF7E5" : v.status === "使用中" ? "#EAF5F1" : v.status === "保養中" ? "#ECF2FB" : v.status === "停用" ? "#F0F1F5" : THEME.surface;
+            const flagged = vehicleHasDeadline(v, isExpiringSoon);
+            const overdue = vehicleHasDeadline(v, isOverdue);
+            const rowColor = overdue ? "#FBEFF0" : flagged ? "#FFF7E5" : v.status === "使用中" ? "#EAF5F1" : v.status === "保養中" ? "#ECF2FB" : v.status === "停用" ? "#E6DDF0" : THEME.surface;
             return (
               <tr key={v.id} style={{ background: rowColor }}>
                 <td style={{ ...td, fontFamily: FONT_NUM }}><strong>{v.plate}</strong></td>
@@ -5840,9 +5839,10 @@ function VehiclesView({ ctx }) {
                 <td style={td}>{empName(v.driverId) || "—"}</td>
                 <td style={td}>{v.dept || "—"}</td>
                 <td style={td}>{v.insuranceExpiry ? fmtDate(v.insuranceExpiry) : "—"}</td>
+                <td style={td}>{v.voluntaryInsuranceExpiry ? fmtDate(v.voluntaryInsuranceExpiry) : "—"}</td>
                 <td style={td}>{v.inspectionExpiry ? fmtDate(v.inspectionExpiry) : "—"}</td>
                 <td style={td}>
-                  <Select value={v.status} onChange={(e) => persist.vehicles(vehicles.map((x) => x.id === v.id ? { ...x, status: e.target.value } : x))} style={{ padding: "4px 8px", fontSize: 12 }}>
+                  <Select value={v.status} onChange={(e) => persist.vehicles(vehicles.map((x) => x.id === v.id ? { ...x, status: e.target.value } : x))} style={{ padding: "4px 8px", fontSize: 12, ...(v.status === "停用" ? { background: "#E6DDF0", color: "#573A73", borderColor: "#9A7CB4", fontWeight: 700 } : {}) }}>
                     <option value="使用中">使用中</option>
                     <option value="保養中">保養中</option>
                     <option value="停用">停用</option>
@@ -5850,7 +5850,7 @@ function VehiclesView({ ctx }) {
                 </td>
                 <td style={{ ...td, textAlign: "right" }}>
                   <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                    <Btn size="sm" icon={Pencil} onClick={() => setModal({ mode: "edit", data: v })} />
+                    <Btn size="sm" icon={Pencil} onClick={() => setModal({ mode: "edit", data: v })}>編輯</Btn>
                     <Btn size="sm" variant="danger" icon={Trash2} onClick={() => askDelete(`確定要刪除車輛「${v.plate}」嗎？`, () => persist.vehicles(vehicles.filter((x) => x.id !== v.id)))} />
                   </div>
                 </td>
@@ -5892,7 +5892,8 @@ function VehicleForm({ data, employees, onSave, onCancel }) {
           <option value="停用">停用</option>
         </Select>
       </Field>
-      <Field label="保險到期日"><TextInput type="date" value={f.insuranceExpiry} onChange={set("insuranceExpiry")} /></Field>
+      <Field label="強制險到期日"><TextInput type="date" value={f.insuranceExpiry || ""} onChange={set("insuranceExpiry")} /></Field>
+      <Field label="任意險到期日"><TextInput type="date" value={f.voluntaryInsuranceExpiry || ""} onChange={set("voluntaryInsuranceExpiry")} /></Field>
       <Field label="驗車到期日"><TextInput type="date" value={f.inspectionExpiry} onChange={set("inspectionExpiry")} /></Field>
       <Field label="備註" span={2}><TextArea value={f.note} onChange={set("note")} /></Field>
       <div style={{ gridColumn: "span 2", display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}>
