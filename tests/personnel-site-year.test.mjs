@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { personnelFilterYear, personnelSiteFilterOptions, filterPersonnel } from "../src/personnelFilters.js";
+import { personnelFilterYear, personnelSiteFilterOptions, personnelSiteFilterGroups, filterPersonnel } from "../src/personnelFilters.js";
 
 const contracts = [
   {title:"115年度案場",startDate:"2026-01-01",endDate:"2026-12-31"},
@@ -9,9 +9,17 @@ const contracts = [
   {title:"跨年案場",startDate:"2026-06-01",endDate:"2027-05-31"},
   {title:"117年度案場",startDate:"2028-01-01",endDate:"2028-12-31"},
 ];
-test("116年僅顯示該年契約及固定案場，不顯示115年結束及117年開始者",()=>{
-  assert.deepEqual(personnelSiteFilterOptions(contracts,"2027"),["公司總部","機動組","116年度案場","跨年案場"]);
-  assert.deepEqual(personnelSiteFilterOptions(contracts,"2026"),["公司總部","機動組","115年度案場","跨年案場"]);
+test("顯示當年度與下一年度契約，排除過期及更後年度並去重",()=>{
+  assert.deepEqual(personnelSiteFilterOptions(contracts,"2027"),["公司總部","機動組","116年度案場","跨年案場","117年度案場"]);
+  assert.deepEqual(personnelSiteFilterOptions(contracts,"2026"),["公司總部","機動組","115年度案場","跨年案場","116年度案場"]);
+});
+test("年度依起訖日期分組，跨年契約列在兩組但不改寫儲存案名",()=>{
+  assert.deepEqual(personnelSiteFilterGroups(contracts,"2026"),[
+    {label:"一般案場",options:["公司總部","機動組"]},
+    {label:"115 年度（當年度）",options:["115年度案場","跨年案場"]},
+    {label:"116 年度（下一年度）",options:["116年度案場","跨年案場"]},
+  ]);
+  assert.deepEqual(personnelSiteFilterGroups([],"2027").map(group=>group.options),[["公司總部","機動組"],[],[]]);
 });
 test("台灣跨年時切換年度，不受瀏覽器所在地時區影響",()=>{
   assert.equal(personnelFilterYear(new Date("2026-12-31T15:59:59Z")),"2026");
@@ -35,7 +43,8 @@ test("上方篩選與員工編輯共用年度選項，清單名稱仍保留原�
   const src=await readFile(new URL("../src/App.jsx",import.meta.url),"utf8");
   const view=src.split("export function EmployeesView")[1].split("function EmployeeForm")[0];
   assert.match(view,/sites=\{filterSiteOptions\}/);
-  assert.match(view,/<EmployeeForm data=\{modal.data\} siteOptions=\{filterSiteOptions\}/);
+  assert.match(view,/<EmployeeForm data=\{modal.data\} siteOptions=\{filterSiteOptions\} siteGroups=\{siteGroups\}/);
+  assert.match(view,/sites=\{filterSiteOptions\} siteGroups=\{siteGroups\}/);
   assert.match(view,/\{e.siteName \|\| "—"\}/);
   assert.match(view,/setSiteFilter\(effectiveSiteFilter\)/);
 });

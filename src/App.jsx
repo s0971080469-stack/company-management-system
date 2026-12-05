@@ -29,8 +29,9 @@ import { matchesInvoiceKeyword } from "./invoiceSearch.js";
 import ReportsOverview from "./ReportsOverview.jsx";
 import { payrollAuditStamp, payrollActivityActor } from "./payrollActivity.js";
 import { nextPayrollMonth, payrollGenerationLocked } from "./payrollGeneration.js";
+import { payrollFilterSites, payrollBossOfSite, validPayrollSite } from "./payrollFilters.js";
 import PayrollApprovalButton from "./PayrollApprovalButton.jsx";
-import { EmployeesOverview, PayrollOverview } from "./WorkforceOverview.jsx";
+import { EmployeesOverview, PayrollOverview, PersonnelSiteOptions } from "./WorkforceOverview.jsx";
 import { VendorsOverview, DocumentsOverview } from "./OfficeOverview.jsx";
 import VendorFilters from "./VendorFilters.jsx";
 import DocumentFilters from "./DocumentFilters.jsx";
@@ -38,7 +39,7 @@ import { SalesOverview, SalesFilters } from "./SalesOverview.jsx";
 import { OperationsOverview, OperationsFilters, OperationsSearch, VehicleReminders, AttendanceControls } from "./OperationsOverview.jsx";
 import { PermissionsOverview, PermissionSectionHeading } from "./AdministrationOverview.jsx";
 import { quoteOverviewStats, invoiceOverviewStats } from "./salesOverview.js";
-import { filterPersonnel, personnelFilterYear, personnelSiteFilterOptions } from "./personnelFilters.js";
+import { filterPersonnel, personnelFilterYear, personnelSiteFilterOptions, personnelSiteFilterGroups } from "./personnelFilters.js";
 import { VEHICLE_DEADLINES, vehicleHasDeadline } from "./vehicleDeadlines.js";
 import WebsiteInbox from "./WebsiteInbox.jsx";
 import { payrollSiteOf, payrollNetAmount, payrollReleaseStatus } from "./payrollApproval.js";
@@ -1969,6 +1970,7 @@ export function EmployeesView({ ctx }) {
   const { employees, contracts, persist, askDelete } = ctx;
   const siteOptions = [...SITE_FIXED_OPTIONS, ...Array.from(new Set(contracts.map((c) => c.title).filter(Boolean)))];
   const filterYear = personnelFilterYear(ctx.now);
+  const siteGroups = useMemo(() => personnelSiteFilterGroups(contracts, filterYear), [contracts, filterYear]);
   const filterSiteOptions = useMemo(() => personnelSiteFilterOptions(contracts, filterYear), [contracts, filterYear]);
   const [modal, setModal] = useState(null); // {mode, data}
   const [query, setQuery] = useState("");
@@ -2030,7 +2032,7 @@ export function EmployeesView({ ctx }) {
   return (
     <div>
       <EmployeesOverview employeeCount={employees.length} activeCount={employees.filter(e => e.status === "在職").length} filteredCount={filtered.length}
-        query={query} onQueryChange={setQuery} site={effectiveSiteFilter} sites={filterSiteOptions} onSiteChange={setSiteFilter}
+        query={query} onQueryChange={setQuery} site={effectiveSiteFilter} sites={filterSiteOptions} siteGroups={siteGroups} onSiteChange={setSiteFilter}
         company={companyFilter} companies={companyTabs} onCompanyChange={setCompanyFilter}
         onPrint={() => window.print()} onNew={() => setModal({ mode: "new", data: emptyEmployee })} />
 
@@ -2076,14 +2078,14 @@ export function EmployeesView({ ctx }) {
 
       {modal && (
         <Modal title={modal.mode === "new" ? "新增員工" : "編輯員工資料"} onClose={() => setModal(null)} width={680}>
-          <EmployeeForm data={modal.data} siteOptions={filterSiteOptions} onSave={save} onCancel={() => setModal(null)} />
+          <EmployeeForm data={modal.data} siteOptions={filterSiteOptions} siteGroups={siteGroups} onSave={save} onCancel={() => setModal(null)} />
         </Modal>
       )}
     </div>
   );
 }
 
-function EmployeeForm({ data, siteOptions, onSave, onCancel }) {
+function EmployeeForm({ data, siteOptions, siteGroups, onSave, onCancel }) {
   const [f, setF] = useState({ additions: [], deductions: [], laborInsurance: 0, healthInsurance: 0, pensionSelf: 0, advances: [], insuranceStatus: "無加保", insuranceGrade: "", bankCode: "", bankName: "", bankAccount: "", bankAccountNote: "", ...data });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const hasHistoricalSite = Boolean(f.siteName && !siteOptions.includes(f.siteName));
@@ -2121,7 +2123,7 @@ function EmployeeForm({ data, siteOptions, onSave, onCancel }) {
           <Select aria-label="員工所屬案場" value={f.siteName || ""} onChange={set("siteName")}>
             {hasHistoricalSite && <option value={f.siteName} disabled>保留原案場（未變更）</option>}
             <option value="">未指定</option>
-            {siteOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+            <PersonnelSiteOptions sites={siteOptions} groups={siteGroups} />
           </Select>
           {hasHistoricalSite && <span style={{ fontSize: 12, color: THEME.muted }}>原案場：{f.siteName}。未選新案場時，儲存仍保留原設定。</span>}
         </Field>
@@ -2220,11 +2222,15 @@ function PayrollView({ ctx }) {
   const siteOf = (r) => payrollSiteOf(r, employees);
   const companyOf = (r) => r.company || employees.find((e) => e.id === r.employeeId)?.company || "";
   const bankOf = (r) => employees.find((e) => e.id === r.employeeId) || {};
-  const bossOf = (r) => contracts.find((c) => c.title === siteOf(r))?.owner === "夏壽松" ? "夏壽松" : "夏碩亞";
+  const bossOf = (r) => payrollBossOfSite(siteOf(r), contracts);
   const allRows = payroll.filter((p) => p.month === month);
   const bossRows = allRows.filter((r) => bossFilter === "全部" || bossOf(r) === bossFilter);
-  const sites = ["全部", ...Array.from(new Set(bossRows.map(siteOf).filter(Boolean)))];
-  const rows = bossRows.filter((r) => siteFilter === "全部" || siteOf(r) === siteFilter);
+  const sites = payrollFilterSites({ contracts, employees, rows: allRows, month, boss: bossFilter });
+  const effectiveSite = validPayrollSite(siteFilter, sites);
+  useEffect(() => {
+    if (siteFilter !== effectiveSite) setSiteFilter(effectiveSite);
+  }, [siteFilter, effectiveSite]);
+  const rows = bossRows.filter((r) => effectiveSite === "全部" || siteOf(r) === effectiveSite);
 
   const sortedRows = useMemo(() => {
     if (!sortKey) return rows;
@@ -2318,10 +2324,10 @@ function PayrollView({ ctx }) {
       {/* 即使所選月份還沒有薪資，也要保留月份切換入口。 */}
       <PayrollOverview rowCount={rows.length} totalNet={totalNet} paidNet={paidNet} unpaidNet={unpaidNet}
         paidCount={rows.filter(r => r.status === "已發放").length} heldNet={heldNet} heldCount={heldRows.length}
-        month={month} nextMonth={nextMonth} boss={bossFilter} site={siteFilter} sites={sites}
+        month={month} nextMonth={nextMonth} boss={bossFilter} site={effectiveSite} sites={sites}
         onBossChange={value => { setBossFilter(value); setSiteFilter("全部"); }} onSiteChange={setSiteFilter}
         monthControl={<TextInput type="month" aria-label="薪資月份" value={month} onChange={e => setMonth(e.target.value)} />}
-        approvalControl={<PayrollApprovalButton key={`${month}:${bossFilter}:${siteFilter}`} rows={rows} employees={employees} month={month} site={siteFilter}
+        approvalControl={<PayrollApprovalButton key={`${month}:${bossFilter}:${effectiveSite}`} rows={rows} employees={employees} month={month} site={effectiveSite}
             isAdmin={isAdmin} formatMoney={fmtMoney} formatMonth={fmtMonthLabel}
             onApprove={(selection) => approveLatestPayrollSite({ ...selection, isAdmin, actor: actorName(ctx), senderId: ctx.currentUser?.id || ADMIN_CHAT_ID })} />}
         generateLocked={generateLocked} nextGenerateLocked={nextGenerateLocked} generating={generating} generationNotice={generationNotice}

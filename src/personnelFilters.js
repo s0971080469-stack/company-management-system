@@ -1,9 +1,22 @@
 // Match Contract Management's calendar-year overlap rule; missing bounds remain open.
+// A contract spanning both years is selectable in both groups, with the same stored name.
+export function personnelSiteFilterGroups(contracts, year) {
+  return [
+    { label: "一般案場", options: ["公司總部", "機動組"] },
+    ...[Number(year), Number(year) + 1].map((calendarYear, index) => {
+      const yearStart = `${calendarYear}-01-01`, yearEnd = `${calendarYear}-12-31`;
+      return {
+        label: `${calendarYear - 1911} 年度（${index === 0 ? "當年度" : "下一年度"}）`,
+        options: [...new Set(contracts
+          .filter(contract => (contract.startDate || yearStart) <= yearEnd && (contract.endDate || yearEnd) >= yearStart)
+          .map(contract => contract.title).filter(title => title && !["公司總部", "機動組"].includes(title)))],
+      };
+    }),
+  ];
+}
+
 export function personnelSiteFilterOptions(contracts, year) {
-  const yearStart = `${year}-01-01`, yearEnd = `${year}-12-31`;
-  return [...new Set(["公司總部", "機動組", ...contracts
-    .filter(contract => (contract.startDate || yearStart) <= yearEnd && (contract.endDate || yearEnd) >= yearStart)
-    .map(contract => contract.title).filter(Boolean)])];
+  return [...new Set(personnelSiteFilterGroups(contracts, year).flatMap(group => group.options))];
 }
 
 export const personnelFilterYear = (now = new Date()) => new Intl.DateTimeFormat("en", {

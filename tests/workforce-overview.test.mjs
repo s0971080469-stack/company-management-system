@@ -7,6 +7,7 @@ import { build } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { filterPersonnel } from "../src/personnelFilters.js";
+import { personnelSiteFilterGroups } from "../src/personnelFilters.js";
 import { workforceEmployees, workforceCompanies, workforceSites, workforceMoney, workforceMonth } from "./fixtures/workforce-overview.js";
 
 const bundle=await build({entryPoints:[fileURLToPath(new URL("../src/WorkforceOverview.jsx",import.meta.url))],bundle:true,platform:"node",format:"cjs",write:false,packages:"external",loader:{".css":"empty"},logLevel:"silent"});
@@ -24,6 +25,14 @@ function nodes(element) {
   return [element,...nodes(element.props?.children)];
 }
 const knownCompanies=workforceCompanies.filter(company=>!["全部","其他"].includes(company));
+
+test("人員案場下拉式以民國年度分類並保留實際案名值",()=>{
+  const siteGroups=personnelSiteFilterGroups([{title:"未來案場",startDate:"2027-01-01",endDate:"2027-12-31"}],"2026");
+  const html=render(EmployeesOverview,{...personnelProps(),siteGroups});
+  assert.match(html,/<optgroup label="115 年度（當年度）"><option[^>]*disabled/);
+  assert.match(html,/<optgroup label="116 年度（下一年度）"><option value="未來案場">未來案場<\/option>/);
+  assert.match(html,/<optgroup label="一般案場">/);
+});
 
 test("人員篩選字級與粗細對齊估價單且不套用到薪資或契約",async()=>{
   const css=await readFile(new URL("../src/WorkforceOverview.css",import.meta.url),"utf8");
