@@ -34,7 +34,7 @@ export function EmployeesOverview({ employeeCount, activeCount, filteredCount, q
     <Header eyebrow="PEOPLE OPERATIONS · 人員與組織" title="人員管理" description="整合人員資料，清楚掌握案場配置與投保公司。" actions={<><Action icon={Printer} onClick={onPrint}>列印</Action><Action icon={Plus} primary onClick={onNew}>新增員工</Action></>} />
     <section className="workforce-personnel-stats" aria-label="人員統計">
       <Metric label="員工總數" value={<>{employeeCount}<small>位</small></>} caption="所有已建立的人員資料" tone="blue" icon={Users} />
-      <Metric label="在職人數" value={<>{activeCount}<small>位</small></>} caption="全部人員中的在職員工" tone="teal" icon={ShieldCheck} />
+      <Metric label="在職人數" value={<>{activeCount}<small>位</small></>} caption={year ? `${Number(year) - 1911} 年度名單中的在職員工` : "全部人員中的在職員工"} tone="teal" icon={ShieldCheck} />
       <Metric label="目前清單" value={<>{filteredCount}<small>位</small></>} caption="符合下方搜尋與篩選條件" tone="violet" icon={SlidersHorizontal} />
     </section>
     <section className="workforce-filters" aria-label="人員清單篩選">

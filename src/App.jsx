@@ -2042,7 +2042,7 @@ export function EmployeesView({ ctx }) {
 
   return (
     <div>
-      <EmployeesOverview employeeCount={employees.length} activeCount={employees.filter(e => e.status === "在職").length} filteredCount={filtered.length}
+      <EmployeesOverview employeeCount={employees.length} activeCount={yearEmployees.filter(e => e.status === "在職").length} filteredCount={filtered.length}
         query={query} onQueryChange={setQuery} site={effectiveSiteFilter} sites={filterSiteOptions} siteGroups={siteGroups} onSiteChange={setSiteFilter}
         year={filterYear} years={years} onYearChange={value => { setSelectedYear(value); setSiteFilter("全部"); }}
         company={companyFilter} companies={companyTabs} onCompanyChange={setCompanyFilter}
