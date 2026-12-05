@@ -974,13 +974,15 @@ function SectionHeader({ eyebrow, title, action }) {
 const th = { textAlign: "left", fontSize: 11.5, color: THEME.muted, fontWeight: 700, letterSpacing: 0.5, padding: "10px 14px", borderBottom: `1px solid ${THEME.line}`, whiteSpace: "nowrap", position: "sticky", top: 0, background: THEME.surface, zIndex: 1 };
 const td = { padding: "12px 14px", fontSize: 13.5, color: THEME.text, borderBottom: `1px solid ${THEME.line}`, verticalAlign: "middle" };
 
-function Table({ columns, children, maxHeight = "70vh", sortKey, sortDir, onSort }) {
+function Table({ columns, children, maxHeight = "70vh", sortKey, sortDir, onSort, className = "", columnWidths }) {
+  const fixedWidth = columnWidths?.reduce((total, width) => total + width, 0);
   return (
-    <div className="app-table-card" style={{ background: THEME.surface, border: `1px solid ${THEME.line}`, borderRadius: 12, overflow: "hidden" }}>
+    <div className={`app-table-card ${className}`} style={{ background: THEME.surface, border: `1px solid ${THEME.line}`, borderRadius: 12, overflow: "hidden" }}>
       {/* 這層同時處理水平與垂直捲動，並且是 sticky 表頭實際依附的捲動容器 —
           若外層另外包一層只有 overflowX 的 div，表頭會依附到那層而失效，往下捲時整個表格會一起被捲走 */}
       <div className="app-table-scroll" style={{ overflow: "auto", maxHeight }}>
-        <table style={{ width: "100%", minWidth: "max-content", borderCollapse: "collapse" }}>
+        <table style={{ width: "100%", minWidth: fixedWidth || "max-content", tableLayout: fixedWidth ? "fixed" : undefined, borderCollapse: "collapse" }}>
+          {fixedWidth && <colgroup>{columnWidths.map((width, index) => <col key={index} style={{ width: `${width / fixedWidth * 100}%` }} />)}</colgroup>}
           <thead>
             <tr>
               {columns.map((c) => {
@@ -1967,6 +1969,9 @@ const emptyEmployee = {
   bankCode: "", bankName: "", bankAccount: "", bankAccountNote: "",
 };
 
+// Shared across years and filters, based on the established 115-year personnel list.
+const PERSONNEL_COLUMN_WIDTHS = [105, 69, 82, 96, 94, 94, 103, 170, 153, 76, 72, 220, 134];
+
 export function EmployeesView({ ctx }) {
   const { employees, contracts, persist, askDelete } = ctx;
   const siteOptions = [...SITE_FIXED_OPTIONS, ...Array.from(new Set(contracts.map((c) => c.title).filter(Boolean)))];
@@ -2046,7 +2051,7 @@ export function EmployeesView({ ctx }) {
       {filtered.length === 0 ? (
         <EmptyState icon={Users} text={employees.length ? "沒有符合目前篩選條件的人員。" : "尚未建立任何員工資料。"} action={!employees.length && <Btn variant="brass" icon={Plus} onClick={() => setModal({ mode: "new", data: emptyEmployee })}>新增第一位員工</Btn>} />
       ) : (
-        <Table columns={["姓名", "部門", "職位", "投保公司", "到職日", "離職日", "薪資總額", "聯絡方式", "銀行帳號", "投保級距", "狀態", "所屬案場", ""]}>
+        <Table className="personnel-table" columnWidths={PERSONNEL_COLUMN_WIDTHS} columns={["姓名", "部門", "職位", "投保公司", "到職日", "離職日", "薪資總額", "聯絡方式", "銀行帳號", "投保級距", "狀態", "所屬案場", ""]}>
           {sortedFiltered.map((e) => (
             <tr key={e.id} style={{ background: groupRowColor(siteOf(e), siteOptions) }}>
               <td style={td}><strong>{e.name}</strong></td>

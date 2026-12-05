@@ -122,6 +122,11 @@
 .workforce-overview--personnel .workforce-filter-heading > span { margin-left:auto; }
 .personnel-site-cell { width:220px; max-width:220px; box-sizing:border-box; white-space:normal; }
 .personnel-site-name { display:block; width:192px; max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.6; }
+.personnel-table thead tr { height:36px; }
+.personnel-table tbody tr { height:58px; }
+.personnel-table td { overflow-wrap:anywhere; }
+.personnel-table td:nth-child(5), .personnel-table td:nth-child(6),
+.personnel-table td:nth-child(11), .personnel-table td:last-child { white-space:nowrap; }
 
 /* Compact payroll filters without changing approval controls or notices. */
 .workforce-overview--payroll .workforce-filter-heading { padding-top:6px; }
