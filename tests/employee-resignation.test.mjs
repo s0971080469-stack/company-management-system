@@ -8,8 +8,8 @@ const view = source.split("export function EmployeesView")[1].split("function Em
 const form = source.split("function EmployeeForm")[1].split("const sumAmounts")[0];
 
 test("人員清單在到職日後顯示離職日，沿用民國日期且在職顯示破折號", () => {
-  assert.match(view, /"到職日", "離職日", "底薪"/);
-  assert.match(view, /fmtDate\(e.hireDate\)\}<\/td>\s*<td style=\{td\}>\{e.status === "離職" \? fmtDate\(e.resignationDate\) : "—"\}<\/td>\s*<td[^>]*>\{fmtMoney\(e.baseSalary\)/);
+  assert.match(view, /"到職日", "離職日", "薪資總額"/);
+  assert.match(view, /fmtDate\(e.hireDate\)\}<\/td>\s*<td style=\{td\}>\{e.status === "離職" \? fmtDate\(e.resignationDate\) : "—"\}<\/td>/);
   assert.match(view, /e.status === "離職" \? fmtDate\(e.resignationDate\) : "—"/);
   assert.match(view, /\.\.\.data,/); // save preserves the newly selected field and all existing employee fields
 });

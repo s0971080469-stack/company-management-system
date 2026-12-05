@@ -1,15 +1,54 @@
+import { employeeSiteForYear, hasEmployeeSiteYear } from "./employeeSites.js";
+
 // Match Contract Management's calendar-year overlap rule; missing bounds remain open.
+export function personnelSitesForYear(contracts, year) {
+  const yearStart = `${year}-01-01`, yearEnd = `${year}-12-31`;
+  return [...new Set(contracts
+    .filter(contract => (contract.startDate || yearStart) <= yearEnd && (contract.endDate || yearEnd) >= yearStart)
+    .map(contract => contract.title).filter(title => title && !["公司總部", "機動組"].includes(title)))];
+}
+
+export function personnelYearOptions(contracts, currentYear, employees = []) {
+  const nextYear = Number(currentYear) + 1;
+  const years = new Set([Number(currentYear), nextYear]);
+  for (const employee of employees) {
+    for (const year of Object.keys(employee.siteAssignments || {})) {
+      if (/^\d{4}$/.test(year) && Number(year) >= 1912 && Number(year) <= nextYear) years.add(Number(year));
+    }
+  }
+  for (const contract of contracts) {
+    const start = Number((contract.startDate || contract.endDate || String(currentYear)).slice(0, 4));
+    const end = Number((contract.endDate || String(currentYear)).slice(0, 4));
+    for (let year = Math.max(1912, start); year <= Math.min(nextYear, end); year++) years.add(year);
+  }
+  return [...years].sort((a, b) => a - b).map(String);
+}
+
+export function personnelYearGroups(contracts, year) {
+  return [
+    { label: "一般案場", options: ["公司總部", "機動組"] },
+    { label: `${Number(year) - 1911} 年度契約`, options: personnelSitesForYear(contracts, year) },
+  ];
+}
+
+export function personnelForYear(employees, contracts, year) {
+  const sites = new Set(personnelYearGroups(contracts, year).flatMap(group => group.options));
+  const knownSites = new Set(contracts.map(contract => contract.title).filter(Boolean));
+  // Unassigned or unmatched names stay accessible so the user can correct their assignment.
+  return employees.filter(employee => {
+    const site = employeeSiteForYear(employee, year);
+    return hasEmployeeSiteYear(employee, year) || !site || !knownSites.has(site) || sites.has(site);
+  });
+}
+
 // A contract spanning both years is selectable in both groups, with the same stored name.
 export function personnelSiteFilterGroups(contracts, year) {
   return [
     { label: "一般案場", options: ["公司總部", "機動組"] },
     ...[Number(year), Number(year) + 1].map((calendarYear, index) => {
-      const yearStart = `${calendarYear}-01-01`, yearEnd = `${calendarYear}-12-31`;
       return {
         label: `${calendarYear - 1911} 年度（${index === 0 ? "當年度" : "下一年度"}）`,
-        options: [...new Set(contracts
-          .filter(contract => (contract.startDate || yearStart) <= yearEnd && (contract.endDate || yearEnd) >= yearStart)
-          .map(contract => contract.title).filter(title => title && !["公司總部", "機動組"].includes(title)))],
+        options: personnelSitesForYear(contracts, calendarYear),
       };
     }),
   ];
@@ -24,7 +63,7 @@ export const personnelFilterYear = (now = new Date()) => new Intl.DateTimeFormat
 }).format(now);
 
 // Combine all selected filters; selecting a company must not skip the site filter.
-export function filterPersonnel(employees, { query = "", company = "全部", site = "全部", knownCompanies = [] } = {}) {
+export function filterPersonnel(employees, { query = "", company = "全部", site = "全部", knownCompanies = [], year } = {}) {
   return employees.filter(employee => {
     const text = `${employee.name || ""}${employee.dept || ""}${employee.title || ""}`.toLowerCase();
     if (!text.includes(query.toLowerCase())) return false;
@@ -33,6 +72,6 @@ export function filterPersonnel(employees, { query = "", company = "全部", sit
         if (!employee.company || knownCompanies.includes(employee.company)) return false;
       } else if (employee.company !== company) return false;
     }
-    return site === "全部" || (employee.siteName || "") === site;
+    return site === "全部" || employeeSiteForYear(employee, year) === site;
   });
 }

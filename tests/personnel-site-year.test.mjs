@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { personnelFilterYear, personnelSiteFilterOptions, personnelSiteFilterGroups, filterPersonnel } from "../src/personnelFilters.js";
+import { personnelFilterYear, personnelSiteFilterOptions, personnelSiteFilterGroups, filterPersonnel, personnelYearOptions, personnelYearGroups, personnelForYear } from "../src/personnelFilters.js";
 
 const contracts = [
   {title:"115年度案場",startDate:"2026-01-01",endDate:"2026-12-31"},
@@ -39,20 +39,44 @@ test("舊案場員工在全部篩選仍顯示，選新案場才限縮；不改�
   assert.deepEqual(filterPersonnel(employees,{site:"116年度案場"}),[employees[1]]);
   assert.equal(JSON.stringify({contracts,employees}),before);
 });
-test("上方篩選與員工編輯共用年度選項，清單名稱仍保留原資料",async()=>{
+test("上方年度控制與員工編輯有各自年度選擇，清單名稱仍保留原資料",async()=>{
   const src=await readFile(new URL("../src/App.jsx",import.meta.url),"utf8");
   const view=src.split("export function EmployeesView")[1].split("function EmployeeForm")[0];
   assert.match(view,/sites=\{filterSiteOptions\}/);
-  assert.match(view,/<EmployeeForm data=\{modal.data\} siteOptions=\{filterSiteOptions\} siteGroups=\{siteGroups\}/);
+  assert.match(view,/<EmployeeForm data=\{modal.data\} contracts=\{contracts\} years=\{years\} initialYear=\{filterYear\}/);
+  assert.match(view,/personnelForYear\(employees, contracts, filterYear\)/);
+  assert.match(view,/onYearChange=\{value => \{ setSelectedYear\(value\); setSiteFilter\("全部"\); \}\}/);
   assert.match(view,/sites=\{filterSiteOptions\} siteGroups=\{siteGroups\}/);
-  assert.match(view,/\{e.siteName \|\| "—"\}/);
+  assert.match(view,/\{siteOf\(e\) \|\| "—"\}/);
   assert.match(view,/setSiteFilter\(effectiveSiteFilter\)/);
+});
+
+test("保留舊年度入口並提供當年及明年，不提前顯示更後年度",()=>{
+  assert.deepEqual(personnelYearOptions(contracts,"2026"),["2026","2027"]);
+  assert.deepEqual(personnelYearOptions(contracts,"2027"),["2026","2027","2028"]);
+  assert.deepEqual(personnelYearOptions([],"2026"),["2026","2027"]);
+});
+test("單年度選單不混入其他年度，固定案場永遠在上方",()=>{
+  assert.deepEqual(personnelYearGroups(contracts,"2026"),[
+    {label:"一般案場",options:["公司總部","機動組"]},
+    {label:"115 年度契約",options:["115年度案場","跨年案場"]},
+  ]);
+  assert.deepEqual(personnelYearGroups(contracts,"2027")[1].options,["116年度案場","跨年案場"]);
+});
+test("年度分類同步限縮員工；總部、機動、跨年、未指定與孤立案名保留且不改資料",()=>{
+  const employees=["115年度案場","116年度案場","跨年案場","公司總部","機動組","","舊名稱"].map((siteName,index)=>({id:index,name:`員工${index}`,siteName,company:"綠石環保"}));
+  const before=JSON.stringify({employees,contracts});
+  assert.deepEqual(personnelForYear(employees,contracts,"2026").map(row=>row.id),[0,2,3,4,5,6]);
+  const next=personnelForYear(employees,contracts,"2027");
+  assert.deepEqual(next.map(row=>row.id),[1,2,3,4,5,6]);
+  assert.deepEqual(filterPersonnel(next,{company:"綠石環保",site:"116年度案場",query:"員工1"}).map(row=>row.id),[1]);
+  assert.equal(JSON.stringify({employees,contracts}),before);
 });
 test("編輯舊案場不自動清空，提供不可重選的保留提示及原案名說明",async()=>{
   const src=await readFile(new URL("../src/App.jsx",import.meta.url),"utf8");
   const form=src.split("function EmployeeForm")[1].split("const sumAmounts")[0];
-  assert.match(form,/Boolean\(f.siteName && !siteOptions.includes\(f.siteName\)\)/);
-  assert.match(form,/<option value=\{f.siteName\} disabled>保留原案場（未變更）<\/option>/);
-  assert.match(form,/原案場：\{f.siteName\}/);
+  assert.match(form,/Boolean\(selectedSite && !siteOptions.includes\(selectedSite\)\)/);
+  assert.match(form,/<option value=\{selectedSite\} disabled>保留原案場（未變更）<\/option>/);
+  assert.match(form,/原案場：\{selectedSite\}/);
   assert.match(form,/onSave\(f\)/);
 });

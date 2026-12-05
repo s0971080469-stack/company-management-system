@@ -16,8 +16,9 @@ function Header({ eyebrow, title, description, actions }) {
 function Metric({ label, value, caption, note, tone, icon: Icon, children, className = "" }) {
   return <article className={`workforce-metric workforce-tone--${tone} ${className}`}><div className="workforce-metric-heading"><h3>{label}{note && <small className="workforce-metric-note">{note}</small>}</h3><span><Icon size={18} aria-hidden="true" /></span></div><strong className="workforce-metric-value">{value}</strong>{children || <p>{caption}</p>}</article>;
 }
-function FilterHeading({ count, unit, children }) {
-  return <div className="workforce-filter-heading"><h3><SlidersHorizontal size={15} aria-hidden="true" />清單篩選</h3><span>目前顯示 <b>{count}</b> {unit}{children}</span></div>;
+function FilterHeading({ count, unit, children, controls }) {
+  const title = <h3><SlidersHorizontal size={15} aria-hidden="true" />清單篩選</h3>;
+  return <div className="workforce-filter-heading">{controls ? <div className="workforce-filter-title">{title}{controls}</div> : title}<span>目前顯示 <b>{count}</b> {unit}{children}</span></div>;
 }
 
 // Display-only components: persistence, calculation and approval callbacks stay in App.jsx.
@@ -28,7 +29,7 @@ export function PersonnelSiteOptions({ sites = [], groups }) {
   </optgroup>);
 }
 
-export function EmployeesOverview({ employeeCount, activeCount, filteredCount, query, onQueryChange, site, sites, siteGroups, onSiteChange, company, companies, onCompanyChange, onPrint, onNew }) {
+export function EmployeesOverview({ employeeCount, activeCount, filteredCount, query, onQueryChange, site, sites, siteGroups, onSiteChange, year, years = [], onYearChange, company, companies, onCompanyChange, onPrint, onNew }) {
   return <div className="workforce-overview workforce-overview--personnel">
     <Header eyebrow="PEOPLE OPERATIONS · 人員與組織" title="人員管理" description="整合人員資料，清楚掌握案場配置與投保公司。" actions={<><Action icon={Printer} onClick={onPrint}>列印</Action><Action icon={Plus} primary onClick={onNew}>新增員工</Action></>} />
     <section className="workforce-personnel-stats" aria-label="人員統計">
@@ -37,13 +38,15 @@ export function EmployeesOverview({ employeeCount, activeCount, filteredCount, q
       <Metric label="目前清單" value={<>{filteredCount}<small>位</small></>} caption="符合下方搜尋與篩選條件" tone="violet" icon={SlidersHorizontal} />
     </section>
     <section className="workforce-filters" aria-label="人員清單篩選">
-      <FilterHeading count={filteredCount} unit="位員工" />
+      <FilterHeading count={filteredCount} unit="位員工" controls={year &&
+        <div className="workforce-year-buttons" role="group" aria-label="人員年度分類">{years.map(value => <button key={value} type="button" aria-pressed={year === value} onClick={() => onYearChange(value)}>{Number(value) - 1911}年{year === value && <Check size={12} aria-hidden="true" />}</button>)}</div>
+      } />
       <div className="workforce-personnel-controls">
         <div className="workforce-company-filters"><span>投保公司</span><div role="group" aria-label="投保公司篩選" tabIndex={0} title="公司選項可左右捲動，或使用 Tab 鍵選取">{companies.map(name => <CompanyFilterButton key={name} name={name} selected={company === name} onSelect={onCompanyChange}/>)}</div></div>
         <label className="workforce-field"><span>所屬案場</span><select aria-label="所屬案場" value={site} onChange={e => onSiteChange(e.target.value)}><option value="全部">全部案場</option><PersonnelSiteOptions sites={sites} groups={siteGroups} /></select></label>
         <label className="workforce-field workforce-search"><span>關鍵字搜尋</span><div><Search size={16} aria-hidden="true" /><input type="search" aria-label="搜尋姓名／部門／職位" placeholder="搜尋姓名、部門或職位" value={query} onChange={e => onQueryChange(e.target.value)} /></div></label>
       </div>
-      <div className="workforce-filter-footer"><span>公司與案場可交叉篩選</span><span>人員資料 <ArrowRight size={12} aria-hidden="true" /> 下方清單</span></div>
+      <div className="workforce-filter-footer"><span>{year ? "公司總部、機動組跨年保留；未指定或無對應契約的人員共同顯示" : "公司與案場可交叉篩選"}</span><span>人員資料 <ArrowRight size={12} aria-hidden="true" /> 下方清單</span></div>
     </section>
   </div>;
 }

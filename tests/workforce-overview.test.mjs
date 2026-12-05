@@ -26,6 +26,19 @@ function nodes(element) {
 }
 const knownCompanies=workforceCompanies.filter(company=>!["全部","其他"].includes(company));
 
+test("人員年度按鈕位於案場上方並正確標示所選年度",()=>{
+  let chosen="";
+  const props={...personnelProps(),year:"2027",years:["2026","2027"],onYearChange:value=>{chosen=value;}};
+  const html=render(EmployeesOverview,props);
+  assert.ok(html.indexOf('aria-label="人員年度分類"')<html.indexOf('aria-label="所屬案場"'));
+  const buttons=nodes(EmployeesOverview(props)).filter(node=>node.type==="button" && typeof node.props.onClick==="function" && React.Children.toArray(node.props.children).includes("年"));
+  assert.equal(buttons.length,2);
+  assert.equal(buttons[0].props['aria-pressed'],false);
+  assert.equal(buttons[1].props['aria-pressed'],true);
+  buttons[0].props.onClick();
+  assert.equal(chosen,"2026");
+});
+
 test("人員案場下拉式以民國年度分類並保留實際案名值",()=>{
   const siteGroups=personnelSiteFilterGroups([{title:"未來案場",startDate:"2027-01-01",endDate:"2027-12-31"}],"2026");
   const html=render(EmployeesOverview,{...personnelProps(),siteGroups});

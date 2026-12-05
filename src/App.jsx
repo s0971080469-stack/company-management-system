@@ -39,7 +39,8 @@ import { SalesOverview, SalesFilters } from "./SalesOverview.jsx";
 import { OperationsOverview, OperationsFilters, OperationsSearch, VehicleReminders, AttendanceControls } from "./OperationsOverview.jsx";
 import { PermissionsOverview, PermissionSectionHeading } from "./AdministrationOverview.jsx";
 import { quoteOverviewStats, invoiceOverviewStats } from "./salesOverview.js";
-import { filterPersonnel, personnelFilterYear, personnelSiteFilterOptions, personnelSiteFilterGroups } from "./personnelFilters.js";
+import { filterPersonnel, personnelFilterYear, personnelYearGroups, personnelYearOptions, personnelForYear } from "./personnelFilters.js";
+import { employeeSiteForYear, hasEmployeeSiteYear, withEmployeeSiteYear } from "./employeeSites.js";
 import { VEHICLE_DEADLINES, vehicleHasDeadline } from "./vehicleDeadlines.js";
 import WebsiteInbox from "./WebsiteInbox.jsx";
 import { payrollSiteOf, payrollNetAmount, payrollReleaseStatus } from "./payrollApproval.js";
@@ -1969,9 +1970,12 @@ const emptyEmployee = {
 export function EmployeesView({ ctx }) {
   const { employees, contracts, persist, askDelete } = ctx;
   const siteOptions = [...SITE_FIXED_OPTIONS, ...Array.from(new Set(contracts.map((c) => c.title).filter(Boolean)))];
-  const filterYear = personnelFilterYear(ctx.now);
-  const siteGroups = useMemo(() => personnelSiteFilterGroups(contracts, filterYear), [contracts, filterYear]);
-  const filterSiteOptions = useMemo(() => personnelSiteFilterOptions(contracts, filterYear), [contracts, filterYear]);
+  const currentYear = personnelFilterYear(ctx.now);
+  const years = useMemo(() => personnelYearOptions(contracts, currentYear, employees), [contracts, currentYear, employees]);
+  const [selectedYear, setSelectedYear] = useState(null);
+  const filterYear = years.includes(selectedYear) ? selectedYear : currentYear;
+  const siteGroups = useMemo(() => personnelYearGroups(contracts, filterYear), [contracts, filterYear]);
+  const filterSiteOptions = useMemo(() => [...new Set(siteGroups.flatMap(group => group.options))], [siteGroups]);
   const [modal, setModal] = useState(null); // {mode, data}
   const [query, setQuery] = useState("");
   const [companyFilter, setCompanyFilter] = useState("全部");
@@ -2007,11 +2011,13 @@ export function EmployeesView({ ctx }) {
 
   const KNOWN_COMPANIES = BILLING_COMPANY_OPTIONS.filter((o) => o !== "其他");
   const companyTabs = ["全部", ...KNOWN_COMPANIES, "其他"];
-  const filtered = filterPersonnel(employees, { query, company: companyFilter, site: effectiveSiteFilter, knownCompanies: KNOWN_COMPANIES });
+  const yearEmployees = personnelForYear(employees, contracts, filterYear);
+  const siteOf = employee => employeeSiteForYear(employee, filterYear);
+  const filtered = filterPersonnel(yearEmployees, { query, company: companyFilter, site: effectiveSiteFilter, knownCompanies: KNOWN_COMPANIES, year: filterYear });
   const siteOrder = new Map(siteOptions.map((site, index) => [site, index]));
   const sortedFiltered = [...filtered].sort((a, b) => {
-    const aOrder = siteOrder.has(a.siteName) ? siteOrder.get(a.siteName) : Number.MAX_SAFE_INTEGER;
-    const bOrder = siteOrder.has(b.siteName) ? siteOrder.get(b.siteName) : Number.MAX_SAFE_INTEGER;
+    const aOrder = siteOrder.has(siteOf(a)) ? siteOrder.get(siteOf(a)) : Number.MAX_SAFE_INTEGER;
+    const bOrder = siteOrder.has(siteOf(b)) ? siteOrder.get(siteOf(b)) : Number.MAX_SAFE_INTEGER;
     return aOrder - bOrder;
   });
 
@@ -2033,22 +2039,25 @@ export function EmployeesView({ ctx }) {
     <div>
       <EmployeesOverview employeeCount={employees.length} activeCount={employees.filter(e => e.status === "在職").length} filteredCount={filtered.length}
         query={query} onQueryChange={setQuery} site={effectiveSiteFilter} sites={filterSiteOptions} siteGroups={siteGroups} onSiteChange={setSiteFilter}
+        year={filterYear} years={years} onYearChange={value => { setSelectedYear(value); setSiteFilter("全部"); }}
         company={companyFilter} companies={companyTabs} onCompanyChange={setCompanyFilter}
         onPrint={() => window.print()} onNew={() => setModal({ mode: "new", data: emptyEmployee })} />
 
       {filtered.length === 0 ? (
         <EmptyState icon={Users} text={employees.length ? "沒有符合目前篩選條件的人員。" : "尚未建立任何員工資料。"} action={!employees.length && <Btn variant="brass" icon={Plus} onClick={() => setModal({ mode: "new", data: emptyEmployee })}>新增第一位員工</Btn>} />
       ) : (
-        <Table columns={["姓名", "部門", "職位", "投保公司", "到職日", "離職日", "底薪", "聯絡方式", "銀行帳號", "投保級距", "狀態", "所屬案場", ""]}>
+        <Table columns={["姓名", "部門", "職位", "投保公司", "到職日", "離職日", "薪資總額", "聯絡方式", "銀行帳號", "投保級距", "狀態", "所屬案場", ""]}>
           {sortedFiltered.map((e) => (
-            <tr key={e.id} style={{ background: groupRowColor(e.siteName, siteOptions) }}>
+            <tr key={e.id} style={{ background: groupRowColor(siteOf(e), siteOptions) }}>
               <td style={td}><strong>{e.name}</strong></td>
               <td style={td}>{e.dept || "—"}</td>
               <td style={td}>{e.title || "—"}</td>
               <td style={td}>{e.company ? <StatusBadge status={BILLING_COMPANY_OPTIONS.includes(e.company) ? e.company : "其他"} /> : "—"}</td>
               <td style={td}>{fmtDate(e.hireDate)}</td>
               <td style={td}>{e.status === "離職" ? fmtDate(e.resignationDate) : "—"}</td>
-              <td style={{ ...td, fontFamily: FONT_NUM }}>{fmtMoney(e.baseSalary)}</td>
+              <td style={{ ...td, fontFamily: FONT_NUM }} title="底薪＋加項－減項－勞健保與勞退自付額－借支">
+                {fmtMoney(payrollNetAmount({ ...e, additions: e.additions ?? [], deductions: e.deductions ?? [], advances: e.advances ?? [{ amount: e.advance || 0 }] }))}
+              </td>
               <td style={td}>
                 <div style={{ fontSize: 12.5 }}>{e.phone || "—"}</div>
                 <div style={{ fontSize: 11.5, color: THEME.muted }}>{e.email || "—"}</div>
@@ -2064,7 +2073,7 @@ export function EmployeesView({ ctx }) {
               </td>
               <td style={{ ...td, fontFamily: FONT_NUM }}>{e.insuranceGrade || "—"}</td>
               <td style={td}><StatusBadge status={e.status} /></td>
-              <td className="personnel-site-cell" style={td}><span className="personnel-site-name">{e.siteName || "—"}</span></td>
+              <td className="personnel-site-cell" style={td}><span className="personnel-site-name">{siteOf(e) || "—"}</span></td>
               <td style={{ ...td, textAlign: "right" }}>
                 <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
                   <Btn size="sm" icon={Pencil} onClick={() => setModal({ mode: "edit", data: e })}>編輯</Btn>
@@ -2078,17 +2087,21 @@ export function EmployeesView({ ctx }) {
 
       {modal && (
         <Modal title={modal.mode === "new" ? "新增員工" : "編輯員工資料"} onClose={() => setModal(null)} width={680}>
-          <EmployeeForm data={modal.data} siteOptions={filterSiteOptions} siteGroups={siteGroups} onSave={save} onCancel={() => setModal(null)} />
+          <EmployeeForm data={modal.data} contracts={contracts} years={years} initialYear={filterYear} onSave={save} onCancel={() => setModal(null)} />
         </Modal>
       )}
     </div>
   );
 }
 
-function EmployeeForm({ data, siteOptions, siteGroups, onSave, onCancel }) {
+function EmployeeForm({ data, contracts, years, initialYear, onSave, onCancel }) {
+  const [siteYear, setSiteYear] = useState(initialYear);
+  const siteGroups = personnelYearGroups(contracts, siteYear);
+  const siteOptions = siteGroups.flatMap(group => group.options);
   const [f, setF] = useState({ additions: [], deductions: [], laborInsurance: 0, healthInsurance: 0, pensionSelf: 0, advances: [], insuranceStatus: "無加保", insuranceGrade: "", bankCode: "", bankName: "", bankAccount: "", bankAccountNote: "", ...data });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const hasHistoricalSite = Boolean(f.siteName && !siteOptions.includes(f.siteName));
+  const selectedSite = employeeSiteForYear(f, siteYear);
+  const hasHistoricalSite = Boolean(selectedSite && !siteOptions.includes(selectedSite));
   return (
     <div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
@@ -2119,13 +2132,19 @@ function EmployeeForm({ data, siteOptions, siteGroups, onSave, onCancel }) {
             <span style={{ fontSize: 12, color: THEME.muted }}>{f.resignationDate ? `民國 ${fmtDate(f.resignationDate)}` : "請選擇離職日期"}</span>
           </Field>
         )}
+        <Field label="案場年度">
+          <Select aria-label="員工案場年度" value={siteYear} onChange={event => setSiteYear(event.target.value)}>
+            {years.map(year => <option key={year} value={year}>{Number(year) - 1911}年</option>)}
+          </Select>
+        </Field>
         <Field label="所屬案場">
-          <Select aria-label="員工所屬案場" value={f.siteName || ""} onChange={set("siteName")}>
-            {hasHistoricalSite && <option value={f.siteName} disabled>保留原案場（未變更）</option>}
+          <Select aria-label="員工所屬案場" value={selectedSite} onChange={event => setF(previous => withEmployeeSiteYear(previous, siteYear, event.target.value))}>
+            {hasHistoricalSite && <option value={selectedSite} disabled>保留原案場（未變更）</option>}
             <option value="">未指定</option>
             <PersonnelSiteOptions sites={siteOptions} groups={siteGroups} />
           </Select>
-          {hasHistoricalSite && <span style={{ fontSize: 12, color: THEME.muted }}>原案場：{f.siteName}。未選新案場時，儲存仍保留原設定。</span>}
+          <span style={{ fontSize: 12, color: THEME.muted }}>{Number(siteYear) - 1911} 年案場獨立儲存，不更動其他年度。{!hasEmployeeSiteYear(f, siteYear) && "尚未另設，沿用原有案場。"}</span>
+          {hasHistoricalSite && <span style={{ fontSize: 12, color: THEME.muted }}>原案場：{selectedSite}。未選新案場時，儲存仍保留原設定。</span>}
         </Field>
         <Field label="聯絡電話"><TextInput value={f.phone} onChange={set("phone")} placeholder="0912-345-678" /></Field>
         <Field label="Email"><TextInput value={f.email} onChange={set("email")} placeholder="name@company.com" /></Field>
@@ -2218,7 +2237,7 @@ function PayrollView({ ctx }) {
   }, [payroll.length]);
 
   const deptOf = (r) => r.department || employees.find((e) => e.id === r.employeeId)?.dept || "";
-  // 所屬案場以人員管理的最新資料為準；薪資紀錄內的舊快照只在找不到員工時備援。
+  // 依薪資月份讀取員工該年度案場；舊資料沿用原案場或薪資快照。
   const siteOf = (r) => payrollSiteOf(r, employees);
   const companyOf = (r) => r.company || employees.find((e) => e.id === r.employeeId)?.company || "";
   const bankOf = (r) => employees.find((e) => e.id === r.employeeId) || {};

@@ -112,6 +112,14 @@
   .workforce-overview--personnel .workforce-company-filters button { min-height:38px; }
 }
 /* Keep long personnel site names readable without stretching the table. */
+.workforce-filter-title { display:flex; align-items:center; gap:10px; min-width:0; }
+.workforce-filter-title h3 { flex-shrink:0; }
+.workforce-year-buttons { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.workforce-year-buttons button { display:inline-flex; align-items:center; gap:4px; min-height:26px; padding:3px 8px; border:1px solid #dce4eb; border-radius:5px; background:#fff; color:#344e65; font:inherit; font-size:12px; line-height:18px; white-space:nowrap; cursor:pointer; }
+.workforce-year-buttons button[aria-pressed="true"] { background:#eaf1f6; border-color:#344e65; color:#203f53; font-weight:700; }
+.workforce-year-buttons button:focus-visible { outline:2px solid #317586; outline-offset:2px; }
+.workforce-overview--personnel .workforce-filter-heading { flex-wrap:wrap; }
+.workforce-overview--personnel .workforce-filter-heading > span { margin-left:auto; }
 .personnel-site-cell { width:220px; max-width:220px; box-sizing:border-box; white-space:normal; }
 .personnel-site-name { display:block; width:192px; max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.6; }
 

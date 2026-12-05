@@ -1,6 +1,13 @@
 import { snapshot, versionOf } from "./payrollCreation.js";
+import { employeeSiteForYear, hasEmployeeSiteYear } from "./employeeSites.js";
 
-export const payrollSiteOf = (row, employees) => employees.find((e) => e.id === row.employeeId)?.siteName || row.siteName || "";
+export const payrollSiteOf = (row, employees) => {
+  const employee = employees.find((e) => e.id === row.employeeId);
+  const year = row.month?.slice(0, 4);
+  // Explicitly clearing this year's assignment must not resurrect an old snapshot.
+  if (hasEmployeeSiteYear(employee, year)) return employeeSiteForYear(employee, year);
+  return employeeSiteForYear(employee, year) || row.siteName || "";
+};
 const sum = (items = []) => items.reduce((total, item) => total + (Number(item.amount) || 0), 0);
 export const payrollNetAmount = (row) => Number(row.baseSalary || 0) + sum(row.additions) - sum(row.deductions)
   - Number(row.laborInsurance || 0) - Number(row.healthInsurance || 0) - Number(row.pensionSelf || 0) - sum(row.advances);

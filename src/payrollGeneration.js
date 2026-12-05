@@ -1,3 +1,5 @@
+import { employeeSiteForYear } from "./employeeSites.js";
+
 const validMonth = (month) => typeof month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && Number(month.slice(0, 4)) > 0;
 
 // 以畫面選取的薪資月份計算，避免受月底日期、時區及每月 17 日的預設切換影響。
@@ -26,7 +28,7 @@ export function employeeSalary(employee, makeId) {
 export function createEmployeePayroll(employee, month, makeId) {
   return {
     id: makeId(), month, employeeId: employee.id, employeeName: employee.name,
-    department: employee.dept || "", siteName: employee.siteName || "", company: employee.company || "",
+    department: employee.dept || "", siteName: employeeSiteForYear(employee, month.slice(0, 4)), company: employee.company || "",
     ...employeeSalary(employee, makeId),
     insuranceStatus: employee.insuranceStatus || "無加保", paymentDate: "", note: "",
     status: "待批准", posted: false,
