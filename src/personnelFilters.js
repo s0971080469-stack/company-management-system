@@ -1,5 +1,12 @@
 import { employeeSiteForYear, hasEmployeeSiteYear } from "./employeeSites.js";
 
+function personnelResignationYear(employee) {
+  const date = employee.resignationDate;
+  if (employee.status !== "離職" || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date ? date.slice(0, 4) : "";
+}
+
 // Match Contract Management's calendar-year overlap rule; missing bounds remain open.
 export function personnelSitesForYear(contracts, year) {
   const yearStart = `${year}-01-01`, yearEnd = `${year}-12-31`;
@@ -12,7 +19,7 @@ export function personnelYearOptions(contracts, currentYear, employees = []) {
   const nextYear = Number(currentYear) + 1;
   const years = new Set([Number(currentYear), nextYear]);
   for (const employee of employees) {
-    for (const year of Object.keys(employee.siteAssignments || {})) {
+    for (const year of [...Object.keys(employee.siteAssignments || {}), personnelResignationYear(employee)]) {
       if (/^\d{4}$/.test(year) && Number(year) >= 1912 && Number(year) <= nextYear) years.add(Number(year));
     }
   }
@@ -36,6 +43,9 @@ export function personnelForYear(employees, contracts, year) {
   const knownSites = new Set(contracts.map(contract => contract.title).filter(Boolean));
   // Unassigned or unmatched names stay accessible so the user can correct their assignment.
   return employees.filter(employee => {
+    const resignationYear = personnelResignationYear(employee);
+    // Keep the resignation year's history, even when a future site was already assigned.
+    if (resignationYear && Number(resignationYear) < Number(year)) return false;
     const site = employeeSiteForYear(employee, year);
     return hasEmployeeSiteYear(employee, year) || !site || !knownSites.has(site) || sites.has(site);
   });
