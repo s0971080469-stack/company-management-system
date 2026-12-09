@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createEmployeePayroll, assertSalaryMatches } from "../src/payrollGeneration.js";
 import { createPayrollFromLatest } from "../src/payrollCreation.js";
+import { withEmployeeSalaryYear } from "../src/employeeSalary.js";
 
 const employee = { id: "a", name: "測試員工", status: "在職", baseSalary: "30000", additions: [{ id: "old", name: "補貼", amount: "1000" }], deductions: [{ name: "扣款", amount: "50" }], laborInsurance: "738", healthInsurance: "458", pensionSelf: "100", advances: [{ amount: "2000", date: "2026-09-01" }] };
 let sequence = 0;
@@ -73,6 +74,21 @@ test("保留所有既有月份、金額及狀態，不重建同月份既有資�
 test("分頁讀取完整人員名單", async () => {
   const client = mock({ employees: Array.from({ length: 1001 }, (_, i) => ({ ...employee, id: String(i) })) });
   assert.equal((await createPayrollFromLatest(client, options)).addedCount, 1001);
+});
+
+test("最新人員快照的年度薪資完整寫入對應月份，保留已存在的另一年度薪資", async () => {
+  const updated = withEmployeeSalaryYear(employee, "2027", { baseSalary: "45000", additions: [{ name: "年度津貼", amount: "2500" }], advances: [] });
+  const old = createEmployeePayroll(employee, "2026-12", makeId);
+  const client = mock({ employees: [JSON.parse(JSON.stringify(updated))], payroll: [old] });
+  const result = await createPayrollFromLatest(client, { ...options, month: "2027-01" });
+  assert.deepEqual(result.rows[0], old);
+  const saved = client.calls[0].args.p_records[1];
+  assert.equal(saved.month, "2027-01");
+  assert.equal(saved.baseSalary, 45000);
+  assert.equal(saved.additions[0].amount, 2500);
+  assert.deepEqual(saved.advances, []);
+  assertSalaryMatches(updated, saved);
+  assert.equal(client.calls[0].args.p_expected_version, 7);
 });
 for (const flag of ["failRead", "changeEmployee", "midReadChange"]) {
   test(`${flag}：不寫入薪資`, async () => {

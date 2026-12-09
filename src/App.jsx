@@ -41,6 +41,7 @@ import { PermissionsOverview, PermissionSectionHeading } from "./AdministrationO
 import { quoteOverviewStats, invoiceOverviewStats } from "./salesOverview.js";
 import { filterPersonnel, personnelFilterYear, personnelYearGroups, personnelYearOptions, personnelForYear } from "./personnelFilters.js";
 import { employeeSiteForYear, hasEmployeeSiteYear, withEmployeeSiteYear } from "./employeeSites.js";
+import { employeeSalaryForYear, withEmployeeSalaryYear } from "./employeeSalary.js";
 import { VEHICLE_DEADLINES, vehicleHasDeadline } from "./vehicleDeadlines.js";
 import WebsiteInbox from "./WebsiteInbox.jsx";
 import { payrollSiteOf, payrollNetAmount, payrollReleaseStatus } from "./payrollApproval.js";
@@ -2032,10 +2033,10 @@ export function EmployeesView({ ctx }) {
       insuranceStatus: data.company ? (data.insuranceStatus || "加保") : "無加保",
     };
     if (data.id) {
-      // 人員薪資僅作為下一次新增薪資表的預設值；不連動任何既有月份。
+      // 年度薪資僅作為該年新增薪資表的預設值；不連動任何既有月份。
       persist.employees(employees.map((e) => (e.id === data.id ? normalizedData : e)));
     } else {
-      persist.employees([{ ...normalizedData, id: uid() }, ...employees]);
+      persist.employees([{ ...normalizedData, ...employeeSalaryForYear(data, filterYear), id: uid() }, ...employees]);
     }
     setModal(null);
   };
@@ -2061,7 +2062,7 @@ export function EmployeesView({ ctx }) {
               <td style={td}>{fmtDate(e.hireDate)}</td>
               <td style={td}>{e.status === "離職" ? fmtDate(e.resignationDate) : "—"}</td>
               <td style={{ ...td, fontFamily: FONT_NUM }} title="底薪＋加項－減項－勞健保與勞退自付額－借支">
-                {fmtMoney(payrollNetAmount({ ...e, additions: e.additions ?? [], deductions: e.deductions ?? [], advances: e.advances ?? [{ amount: e.advance || 0 }] }))}
+                {fmtMoney(payrollNetAmount(employeeSalaryForYear(e, filterYear)))}
               </td>
               <td style={td}>
                 <div style={{ fontSize: 12.5 }}>{e.phone || "—"}</div>
@@ -2105,10 +2106,21 @@ function EmployeeForm({ data, contracts, years, initialYear, onSave, onCancel })
   const siteOptions = siteGroups.flatMap(group => group.options);
   const [f, setF] = useState({ additions: [], deductions: [], laborInsurance: 0, healthInsurance: 0, pensionSelf: 0, advances: [], insuranceStatus: "無加保", insuranceGrade: "", bankCode: "", bankName: "", bankAccount: "", bankAccountNote: "", ...data });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const salary = employeeSalaryForYear(f, siteYear);
+  const changeSalary = changes => setF(previous => withEmployeeSalaryYear(previous, siteYear, changes));
+  const setSalary = key => event => changeSalary({ [key]: event.target.value });
   const selectedSite = employeeSiteForYear(f, siteYear);
   const hasHistoricalSite = Boolean(selectedSite && !siteOptions.includes(selectedSite));
   return (
     <div>
+      <div style={{ padding: "12px 14px", background: "#eaf3f8", borderRadius: 10, marginBottom: 16 }}>
+        <Field label="設定年度（案場／薪資）">
+          <Select aria-label="員工資料年度" value={siteYear} onChange={event => setSiteYear(event.target.value)}>
+            {years.map(year => <option key={year} value={year}>{Number(year) - 1911}年</option>)}
+          </Select>
+        </Field>
+        <div style={{ fontSize: 12, color: THEME.muted, marginTop: 8 }}>底薪、加減項、保費自付額與借支依年度獨立儲存；未另設的年度保留原有薪資。切換年度可分別編輯，按「儲存」一起保存。</div>
+      </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
         <Field label="姓名"><TextInput value={f.name} onChange={set("name")} placeholder="王小明" /></Field>
         <Field label="部門"><TextInput value={f.dept} onChange={set("dept")} placeholder="業務部" /></Field>
@@ -2124,7 +2136,7 @@ function EmployeeForm({ data, contracts, years, initialYear, onSave, onCancel })
           </Select>
         </Field>
         <Field label="到職日"><TextInput type="date" value={f.hireDate} onChange={set("hireDate")} /></Field>
-        <Field label="底薪"><TextInput type="number" value={f.baseSalary} onChange={set("baseSalary")} placeholder="40000" /></Field>
+        <Field label="底薪"><TextInput aria-label="員工底薪" type="number" value={salary.baseSalary} onChange={setSalary("baseSalary")} placeholder="40000" /></Field>
         <Field label="狀態">
           <Select value={f.status} onChange={set("status")}>
             <option value="在職">在職</option>
@@ -2137,11 +2149,6 @@ function EmployeeForm({ data, contracts, years, initialYear, onSave, onCancel })
             <span style={{ fontSize: 12, color: THEME.muted }}>{f.resignationDate ? `民國 ${fmtDate(f.resignationDate)}` : "請選擇離職日期"}</span>
           </Field>
         )}
-        <Field label="案場年度">
-          <Select aria-label="員工案場年度" value={siteYear} onChange={event => setSiteYear(event.target.value)}>
-            {years.map(year => <option key={year} value={year}>{Number(year) - 1911}年</option>)}
-          </Select>
-        </Field>
         <Field label="所屬案場">
           <Select aria-label="員工所屬案場" value={selectedSite} onChange={event => setF(previous => withEmployeeSiteYear(previous, siteYear, event.target.value))}>
             {hasHistoricalSite && <option value={selectedSite} disabled>保留原案場（未變更）</option>}
@@ -2166,19 +2173,19 @@ function EmployeeForm({ data, contracts, years, initialYear, onSave, onCancel })
         <Field label="備註（戶名與本人不同填列）"><TextInput value={f.bankAccountNote} onChange={set("bankAccountNote")} placeholder="選填" /></Field>
       </div>
 
-      <div style={{ fontSize: 12, color: THEME.muted, fontWeight: 700, margin: "18px 0 8px" }}>薪資表預設項目（產生薪資時自動套入，仍可在薪資表內個別調整）</div>
+      <div style={{ fontSize: 12, color: THEME.muted, fontWeight: 700, margin: "18px 0 8px" }}>{Number(siteYear) - 1911} 年度薪資預設項目（產生該年度薪資表時套入，已建立的薪資表不變）</div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22, marginBottom: 18 }}>
-        <AmountListEditor label="加項（獎金、津貼等）" items={f.additions} setItems={(v) => setF({ ...f, additions: v })} tone="success" />
-        <AmountListEditor label="減項（遲到扣款等其他項目）" items={f.deductions} setItems={(v) => setF({ ...f, deductions: v })} tone="danger" />
+        <AmountListEditor label="加項（獎金、津貼等）" items={salary.additions} setItems={(v) => changeSalary({ additions: v })} tone="success" />
+        <AmountListEditor label="減項（遲到扣款等其他項目）" items={salary.deductions} setItems={(v) => changeSalary({ deductions: v })} tone="danger" />
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 18 }}>
-        <Field label="勞保自負額"><TextInput type="number" value={f.laborInsurance} onChange={set("laborInsurance")} /></Field>
-        <Field label="健保自付額"><TextInput type="number" value={f.healthInsurance} onChange={set("healthInsurance")} /></Field>
-        <Field label="勞退自付額"><TextInput type="number" value={f.pensionSelf} onChange={set("pensionSelf")} /></Field>
+        <Field label="勞保自負額"><TextInput aria-label="員工勞保自負額" type="number" value={salary.laborInsurance} onChange={setSalary("laborInsurance")} /></Field>
+        <Field label="健保自付額"><TextInput aria-label="員工健保自付額" type="number" value={salary.healthInsurance} onChange={setSalary("healthInsurance")} /></Field>
+        <Field label="勞退自付額"><TextInput aria-label="員工勞退自付額" type="number" value={salary.pensionSelf} onChange={setSalary("pensionSelf")} /></Field>
       </div>
 
-      <AdvanceListEditor label="預設借支" items={f.advances} setItems={(v) => setF({ ...f, advances: v })} />
+      <AdvanceListEditor label="預設借支" items={salary.advances} setItems={(v) => changeSalary({ advances: v })} />
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 18 }}>
         <Field label="保險狀態">

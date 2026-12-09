@@ -19,7 +19,7 @@ export function personnelYearOptions(contracts, currentYear, employees = []) {
   const nextYear = Number(currentYear) + 1;
   const years = new Set([Number(currentYear), nextYear]);
   for (const employee of employees) {
-    for (const year of [...Object.keys(employee.siteAssignments || {}), personnelResignationYear(employee)]) {
+    for (const year of [...Object.keys(employee.siteAssignments || {}), ...Object.keys(employee.salaryByYear || {}), personnelResignationYear(employee)]) {
       if (/^\d{4}$/.test(year) && Number(year) >= 1912 && Number(year) <= nextYear) years.add(Number(year));
     }
   }

@@ -1,9 +1,11 @@
 import { employeeSiteForYear } from "./employeeSites.js";
+import { employeeSalaryForYear } from "./employeeSalary.js";
 
 const validMonth = (month) => typeof month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && Number(month.slice(0, 4)) > 0;
 
 // 以畫面選取的薪資月份計算，避免受月底日期、時區及每月 17 日的預設切換影響。
-export function employeeSalary(employee, makeId) {
+export function employeeSalary(employee, makeId, year) {
+  employee = employeeSalaryForYear(employee, year);
   const number = (value) => {
     const amount = Number(value ?? 0);
     if (!Number.isFinite(amount)) throw new Error("人員薪資含有無效數字，請先修正人員管理資料。");
@@ -29,14 +31,14 @@ export function createEmployeePayroll(employee, month, makeId) {
   return {
     id: makeId(), month, employeeId: employee.id, employeeName: employee.name,
     department: employee.dept || "", siteName: employeeSiteForYear(employee, month.slice(0, 4)), company: employee.company || "",
-    ...employeeSalary(employee, makeId),
+    ...employeeSalary(employee, makeId, month.slice(0, 4)),
     insuranceStatus: employee.insuranceStatus || "無加保", paymentDate: "", note: "",
     status: "待批准", posted: false,
   };
 }
 
 export function assertSalaryMatches(employee, row) {
-  const normalize = (value) => JSON.stringify(employeeSalary(value, () => ""));
+  const normalize = (value) => JSON.stringify(employeeSalary(value, () => "", row.month?.slice(0, 4)));
   if (normalize(employee) !== normalize(row)) throw new Error("新增薪資與人員管理金額不一致，已停止產生。");
 }
 
