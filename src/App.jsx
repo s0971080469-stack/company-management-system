@@ -43,6 +43,7 @@ import { filterPersonnel, personnelFilterYear, personnelYearGroups, personnelYea
 import { employeeSiteForYear, hasEmployeeSiteYear, withEmployeeSiteYear } from "./employeeSites.js";
 import { employeeSalaryForYear, withEmployeeSalaryYear } from "./employeeSalary.js";
 import { VEHICLE_DEADLINES, vehicleHasDeadline } from "./vehicleDeadlines.js";
+import { vehicleOwnerOptions, vehicleOwnerName } from "./vehicleOwners.js";
 import WebsiteInbox from "./WebsiteInbox.jsx";
 import { payrollSiteOf, payrollNetAmount, payrollReleaseStatus } from "./payrollApproval.js";
 
@@ -5825,15 +5826,15 @@ function ContractForm({ data, vendors, sysUsers, isAdmin, onSave, onCancel }) {
 /* =========================================================
    VEHICLES (車輛管理)
 ========================================================= */
-const emptyVehicle = { plate: "", model: "", driverId: "", dept: "", purchaseDate: "", insuranceExpiry: "", voluntaryInsuranceExpiry: "", inspectionExpiry: "", status: "使用中", note: "" };
+const emptyVehicle = { plate: "", model: "", registeredOwner: "", driverId: "", dept: "", purchaseDate: "", insuranceExpiry: "", voluntaryInsuranceExpiry: "", inspectionExpiry: "", status: "使用中", note: "" };
 
 export function VehiclesView({ ctx }) {
-  const { vehicles, employees, persist, askDelete } = ctx;
+  const { vehicles, employees, sysUsers = [], persist, askDelete } = ctx;
   const [modal, setModal] = useState(null);
   const [query, setQuery] = useState("");
 
-  const empName = (id) => employees.find((e) => e.id === id)?.name || "";
-  const filtered = vehicles.filter((v) => (v.plate + v.model + empName(v.driverId)).toLowerCase().includes(query.toLowerCase()));
+  const ownerName = vehicle => vehicleOwnerName(vehicle, employees);
+  const filtered = vehicles.filter((v) => `${v.plate || ""}${v.model || ""}${ownerName(v)}`.toLowerCase().includes(query.toLowerCase()));
 
   const save = (data) => {
     if (data.id) persist.vehicles(vehicles.map((v) => (v.id === data.id ? data : v)));
@@ -5856,7 +5857,7 @@ export function VehiclesView({ ctx }) {
       <OperationsOverview kind="vehicles" stats={{ count: vehicles.length, active: vehicles.filter(v => v.status === "使用中").length, expiring: expiringVehicles.length, overdue: overdueVehicles.length }} onNew={() => setModal({ mode: "new", data: emptyVehicle })}>
         <VehicleReminders overdue={overdueVehicles} expiring={expiringVehicles} isOverdue={isOverdue} isExpiringSoon={isExpiringSoon} daysUntil={daysUntil} />
       </OperationsOverview>
-      <OperationsFilters title="車輛清單篩選" count={filtered.length} unit="輛"><OperationsSearch label="搜尋車牌／車型／使用人" query={query} onChange={setQuery} /></OperationsFilters>
+      <OperationsFilters title="車輛清單篩選" count={filtered.length} unit="輛"><OperationsSearch label="搜尋車牌／車型／登記車主" query={query} onChange={setQuery} /></OperationsFilters>
 
       {filtered.length === 0 ? (
         <EmptyState icon={Car} text="尚未建立任何車輛資料。" action={<Btn variant="brass" icon={Plus} onClick={() => setModal({ mode: "new", data: emptyVehicle })}>新增第一輛車</Btn>} />
@@ -5870,7 +5871,7 @@ export function VehiclesView({ ctx }) {
           ))}
           <span style={{ color: THEME.muted }}>到期提醒優先顯示</span>
         </div>
-        <Table columns={["車牌號碼", "廠牌型號", "使用人", "部門", "強制險到期日", "任意險到期日", "驗車到期日", "狀態", ""]}>
+        <Table columns={["車牌號碼", "廠牌型號", "登記車主", "部門", "強制險到期日", "任意險到期日", "驗車到期日", "狀態", ""]}>
           {filtered.map((v) => {
             const flagged = vehicleHasDeadline(v, isExpiringSoon);
             const overdue = vehicleHasDeadline(v, isOverdue);
@@ -5879,7 +5880,7 @@ export function VehiclesView({ ctx }) {
               <tr key={v.id} style={{ background: rowColor }}>
                 <td style={{ ...td, fontFamily: FONT_NUM }}><strong>{v.plate}</strong></td>
                 <td style={td}>{v.model || "—"}</td>
-                <td style={td}>{empName(v.driverId) || "—"}</td>
+                <td style={td}>{ownerName(v) || "—"}</td>
                 <td style={td}>{v.dept || "—"}</td>
                 <td style={td}>{v.insuranceExpiry ? fmtDate(v.insuranceExpiry) : "—"}</td>
                 <td style={td}>{v.voluntaryInsuranceExpiry ? fmtDate(v.voluntaryInsuranceExpiry) : "—"}</td>
@@ -5902,24 +5903,28 @@ export function VehiclesView({ ctx }) {
 
       {modal && (
         <Modal title={modal.mode === "new" ? "新增車輛" : "編輯車輛資料"} onClose={() => setModal(null)}>
-          <VehicleForm data={modal.data} employees={employees} onSave={save} onCancel={() => setModal(null)} />
+          <VehicleForm data={modal.data} employees={employees} sysUsers={sysUsers} onSave={save} onCancel={() => setModal(null)} />
         </Modal>
       )}
     </div>
   );
 }
 
-function VehicleForm({ data, employees, onSave, onCancel }) {
+function VehicleForm({ data, employees, sysUsers, onSave, onCancel }) {
   const [f, setF] = useState(data);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const ownerOptions = vehicleOwnerOptions(sysUsers);
+  const owner = vehicleOwnerName(f, employees);
+  const historicalOwner = Boolean(owner && !ownerOptions.includes(owner));
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
       <Field label="車牌號碼"><TextInput value={f.plate} onChange={set("plate")} placeholder="ABC-1234" /></Field>
       <Field label="廠牌型號"><TextInput value={f.model} onChange={set("model")} placeholder="如：Toyota Hiace" /></Field>
-      <Field label="使用人">
-        <Select value={f.driverId} onChange={set("driverId")}>
-          <option value="">未指派</option>
-          {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+      <Field label="登記車主">
+        <Select aria-label="登記車主" value={owner} onChange={set("registeredOwner")}>
+          <option value="">未設定</option>
+          {historicalOwner && <option value={owner} disabled>保留原值：{owner}</option>}
+          {ownerOptions.map(name => <option key={name} value={name}>{name}</option>)}
         </Select>
       </Field>
       <Field label="部門"><TextInput value={f.dept} onChange={set("dept")} placeholder="使用部門" /></Field>

@@ -8,7 +8,7 @@ import { vehicleDeadlineEntries } from "./vehicleDeadlines.js";
 
 const PAGES = {
   tracking: { title:"每月請款追蹤", eyebrow:"BILLING TRACKER · 請款作業", description:"依月份追蹤契約請款，集中管理本期金額與掃描文件。", section:"請款概況" },
-  vehicles: { title:"車輛管理", eyebrow:"FLEET CENTER · 車輛管理", description:"整合車輛與使用人資訊，掌握保險、驗車及到期時程。", section:"車輛概況", action:"新增車輛" },
+  vehicles: { title:"車輛管理", eyebrow:"FLEET CENTER · 車輛管理", description:"整合車輛與登記車主資訊，掌握保險、驗車及到期時程。", section:"車輛概況", action:"新增車輛" },
   attendance: { title:"打卡上下班", eyebrow:"ATTENDANCE CENTER · 出勤管理", description:"每日打卡、出勤與請假紀錄，集中查看更清楚。" },
   ledger: { title:"帳務入口", eyebrow:"LEDGER CENTER · 帳務管理", description:"彙整各項收入與支出，讓每一筆帳務都有清楚紀錄。", section:"帳務概況", action:"新增帳務紀錄" },
 };
