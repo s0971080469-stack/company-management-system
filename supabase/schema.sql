@@ -127,6 +127,11 @@ insert into app_collection_versions (collection_key, version)
 select collection_key, 0 from collection_keys
 on conflict (collection_key) do nothing;
 
+-- 場域人員編排採獨立逐筆集合，不與人員薪資共用資料。
+insert into app_collection_versions (collection_key, version)
+values ('site_staffing', 0)
+on conflict (collection_key) do nothing;
+
 -- 從舊 JSON 搬資料時，只處理逐筆資料表仍為空的集合；每筆既有資料都有 id。
 insert into app_records (
   collection_key, record_id, value, sort_order, record_version, created_at, updated_at

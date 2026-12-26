@@ -54,9 +54,9 @@ test("測試收件顯示民國日期與需求且安全轉義使用者內容", ()
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /預約服務/);
 });
-test("導航位於打卡上方，測試頁獨立且不匯入正式儲存或登入程式", async () => {
+test("場域人員編排位於網站資訊管理與打卡上下班之間，網站測試頁獨立且不匯入正式儲存或登入程式", async () => {
   const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(app, /key: "website", label: "網站資訊管理"[^\n]*\n\s*\{ key: "attendance"/);
+  assert.match(app, /key: "website", label: "網站資訊管理"[^\n]*\n\s*\{ key: "siteStaffing", label: "場域人員編排"[^\n]*\n\s*\{ key: "attendance", label: "打卡上下班"/);
   const preview = await readFile(new URL("./previews/website-management.jsx", import.meta.url), "utf8");
   assert.match(preview, /import\.meta\.env\.DEV/);
   assert.doesNotMatch(preview, /supabase|storage\.js|AuthGate/);

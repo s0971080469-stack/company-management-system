@@ -26,6 +26,7 @@ export const RECORD_COLLECTION_KEYS = new Set([
   "vehicles",
   "contract_billing_tracking",
   "leave_requests",
+  "site_staffing",
 ]);
 
 const collectionVersions = new Map();
@@ -192,6 +193,9 @@ export async function loadKey(key, fallback) {
         collectionStorageModes.set(key, "records");
         return collection.value;
       }
+      // New module requires the per-record layer; never create a temporary legacy
+      // collection that could be hidden when its migration is later enabled.
+      if (key === "site_staffing") throw new Error("場域人員編排資料儲存尚未啟用");
       const legacyValue = await loadLegacyKey(key, fallback);
       collectionStorageModes.set(key, "legacy");
       return legacyValue;

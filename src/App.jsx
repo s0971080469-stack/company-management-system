@@ -45,6 +45,7 @@ import { employeeSalaryForYear, withEmployeeSalaryYear } from "./employeeSalary.
 import { VEHICLE_DEADLINES, vehicleHasDeadline } from "./vehicleDeadlines.js";
 import { vehicleOwnerOptions, vehicleOwnerName } from "./vehicleOwners.js";
 import WebsiteInbox from "./WebsiteInbox.jsx";
+import SiteStaffing from "./SiteStaffing.jsx";
 import { payrollSiteOf, payrollNetAmount, payrollReleaseStatus } from "./payrollApproval.js";
 
 /* ---------------------------------------------------------
@@ -88,6 +89,7 @@ export const NAV = [
   { key: "contractBilling", label: "每月請款追蹤", icon: CalendarDays },
   { key: "vehicles", label: "車輛管理", icon: Car },
   { key: "website", label: "網站資訊管理", icon: BarChart3 },
+  { key: "siteStaffing", label: "場域人員編排", icon: Users },
   { key: "attendance", label: "打卡上下班", icon: Clock },
   { key: "accounting", label: "帳務入口", icon: Landmark },
   { key: "reports", label: "公司報表", icon: BarChart3 },
@@ -114,6 +116,7 @@ const STORAGE_KEYS = {
   companyLocation: "company_location",
   contractBilling: "contract_billing_tracking",
   leaveRequests: "leave_requests",
+  siteStaffing: "site_staffing",
 };
 
 const DEFAULT_ROLES = ["夏碩亞", "財務", "人資", "一般員工"];
@@ -1158,6 +1161,7 @@ export default function CompanyManagementSystem({ session }) {
   const [companyLocation, setCompanyLocation] = useState(null);
   const [contractBilling, setContractBilling] = useState([]);
   const [leaveRequests, setLeaveRequests] = useState([]);
+  const [siteStaffing, setSiteStaffing] = useState([]);
 
   const [confirmState, setConfirmState] = useState(null);
   const [storageNotice, setStorageNotice] = useState("");
@@ -1169,7 +1173,7 @@ export default function CompanyManagementSystem({ session }) {
 
   useEffect(() => {
     (async () => {
-      const [emp, att, pay, qt, inv, bil, acc, ven, doc, doctpl, con, usr, rp, qtpl, cuid, veh, cloc, cbil, lv] = await Promise.all([
+      const [emp, att, pay, qt, inv, bil, acc, ven, doc, doctpl, con, usr, rp, qtpl, cuid, veh, cloc, cbil, lv, staffing] = await Promise.all([
         loadKey(STORAGE_KEYS.employees, []),
         loadKey(STORAGE_KEYS.attendance, []),
         loadKey(STORAGE_KEYS.payroll, []),
@@ -1189,6 +1193,7 @@ export default function CompanyManagementSystem({ session }) {
         loadKey(STORAGE_KEYS.companyLocation, null),
         loadKey(STORAGE_KEYS.contractBilling, []),
         loadKey(STORAGE_KEYS.leaveRequests, []),
+        loadKey(STORAGE_KEYS.siteStaffing, []),
       ]);
       setEmployees(emp); setAttendance(att); setPayroll(pay); setQuotes(qt);
       setInvoices(inv); setBilling(bil); setAccounting(acc);
@@ -1224,6 +1229,7 @@ export default function CompanyManagementSystem({ session }) {
       setCompanyLocation(loc);
       setContractBilling(cbil);
       setLeaveRequests(lv);
+      setSiteStaffing(staffing);
       setLoading(false);
     })();
   }, []);
@@ -1252,6 +1258,7 @@ export default function CompanyManagementSystem({ session }) {
       [STORAGE_KEYS.companyLocation]: setCompanyLocation,
       [STORAGE_KEYS.contractBilling]: setContractBilling,
       [STORAGE_KEYS.leaveRequests]: setLeaveRequests,
+      [STORAGE_KEYS.siteStaffing]: setSiteStaffing,
     };
     const applyChange = (row) => {
       const setter = setterByKey[row?.storage_key];
@@ -1344,6 +1351,11 @@ export default function CompanyManagementSystem({ session }) {
     companyLocation: (v) => { setCompanyLocation(v); saveKey(STORAGE_KEYS.companyLocation, v); },
     contractBilling: (v) => { setContractBilling(v); saveKey(STORAGE_KEYS.contractBilling, v); },
     leaveRequests: (v) => { setLeaveRequests(v); saveKey(STORAGE_KEYS.leaveRequests, v); },
+    siteStaffing: async (v) => {
+      const saved = await saveKey(STORAGE_KEYS.siteStaffing, v);
+      if (saved) setSiteStaffing(v);
+      return saved;
+    },
   };
 
   const addAccountingEntry = useCallback((entry) => {
@@ -1398,7 +1410,7 @@ export default function CompanyManagementSystem({ session }) {
 
   const ctx = {
     employees, attendance, payroll, quotes, invoices, billing: billing.map(normalizeCompanyPaymentStatus), accounting,
-    vendors, documents, documentTemplates, contracts, sysUsers, rolePerms, quoteTemplates, vehicles, companyLocation, contractBilling, leaveRequests,
+    vendors, documents, documentTemplates, contracts, sysUsers, rolePerms, quoteTemplates, vehicles, companyLocation, contractBilling, leaveRequests, siteStaffing,
     currentUser, isAdmin, realIsAdmin,
     persist, addAccountingEntry, removeAccountingBySource, askDelete, now, setTab,
   };
@@ -1526,6 +1538,7 @@ export default function CompanyManagementSystem({ session }) {
           {tab === "invoices" && <InvoicesView ctx={ctx} />}
           {tab === "attendance" && <AttendanceView ctx={ctx} />}
           {tab === "website" && <WebsiteInbox />}
+          {tab === "siteStaffing" && <SiteStaffing ctx={ctx} />}
           {tab === "billing" && <BillingView ctx={ctx} />}
           {tab === "contracts" && <ContractsView ctx={ctx} />}
           {tab === "contractBilling" && <ContractBillingView ctx={ctx} />}
