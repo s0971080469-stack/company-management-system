@@ -68,9 +68,15 @@ export function personnelSiteFilterOptions(contracts, year) {
   return [...new Set(personnelSiteFilterGroups(contracts, year).flatMap(group => group.options))];
 }
 
-export const personnelFilterYear = (now = new Date()) => new Intl.DateTimeFormat("en", {
-  timeZone: "Asia/Taipei", year: "numeric",
-}).format(now);
+const taipeiYear = new Intl.DateTimeFormat("en", { timeZone: "Asia/Taipei", year: "numeric" });
+const taipeiMonth = new Intl.DateTimeFormat("en", { timeZone: "Asia/Taipei", month: "numeric" });
+export const personnelFilterYear = (now = new Date()) => taipeiYear.format(now);
+
+// December changes the initial selection, not the calendar year or the available tabs.
+export function personnelDefaultYear(now = new Date()) {
+  const year = personnelFilterYear(now);
+  return taipeiMonth.format(now) === "12" ? String(Number(year) + 1) : year;
+}
 
 // Combine all selected filters; selecting a company must not skip the site filter.
 export function filterPersonnel(employees, { query = "", company = "全部", site = "全部", knownCompanies = [], year } = {}) {

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useId } from "react";
 import { createPortal } from "react-dom";
 import { Plus, Search, ChevronDown, Check, X, Users, Download, Pencil, Copy, Trash2, CalendarDays, ClipboardList, ArrowRight, AlertCircle, Loader2, Building2 } from "lucide-react";
-import { personnelFilterYear } from "./personnelFilters.js";
+import { personnelDefaultYear, personnelFilterYear } from "./personnelFilters.js";
 import { formatEmployeePhone } from "./employeePhone.js";
 import { employeeSiteForYear } from "./employeeSites.js";
 import { companyFilterColor } from "./CompanyFilterButton.jsx";
@@ -128,19 +128,22 @@ function YearCopyDialog({ plan, onClose, onConfirm, busy, error }) {
 
 export default function SiteStaffing({ ctx }) {
   const { siteStaffing: rows = [], contracts = [], employees = [], persist, now = new Date(), currentUser } = ctx;
-  const [year, setYear] = useState(() => personnelFilterYear(now));
+  const [selectedYear, setYear] = useState(null);
   const [site, setSite] = useState(""), [query, setQuery] = useState("");
   const [modal, setModal] = useState(null), [deleting, setDeleting] = useState(null);
   const [copyPlan, setCopyPlan] = useState(null);
+  const year = String(modal?.draft.year ?? copyPlan?.year ?? deleting?.year ?? selectedYear ?? personnelDefaultYear(now));
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const busyRef = useRef(false);
   const exportingRef = useRef(false);
   const [exporting, setExporting] = useState(false), [exportError, setExportError] = useState("");
   const years = staffingYears(contracts, rows, now);
-  const yearRows = filterStaffing(rows, { year }), visible = filterStaffing(rows, { year, site, query });
+  const yearRows = filterStaffing(rows, { year });
+  const sites = [...new Set(yearRows.map(r => r.siteName))];
+  const effectiveSite = sites.includes(site) ? site : "";
+  const visible = filterStaffing(yearRows, { year, site: effectiveSite, query });
   const visibleStats = staffingStats(visible);
   const siteColors = staffingSiteColors(rows);
-  const sites = [...new Set(yearRows.map(r => r.siteName))];
   const open = (record = null, duplicate = false) => {
     setError(""); setNotice("");
     setModal({ original: duplicate ? null : record, draft: record ? { ...record, ...(duplicate ? { id: "", copiedFromId: undefined, createdAt: undefined, createdBy: undefined } : {}) } : { year, siteName: "", contractId: "", company: "", personName: "", employeeId: "", area: "", salary: "", note: "" } });
@@ -198,7 +201,7 @@ export default function SiteStaffing({ ctx }) {
   return <div className="site-staffing">
     <header className="ss-hero"><div><div className="ss-eyebrow"><span/>SITE STAFFING · 案場調度</div><h2>場域人員編排</h2><p>把人員、區域與薪資，安排在對的案場。</p></div><button className="ss-button ss-hero-action" onClick={() => open()}><Plus size={18}/>新增編排<ArrowRight size={17}/></button></header>
     <section className="ss-filters" aria-label="編排清單篩選"><div className="ss-year-tabs" aria-label="編排年度"><span><CalendarDays size={16}/>年度</span>{years.map(y => <button type="button" key={y} aria-pressed={year === y} onClick={() => { setYear(y); setSite(""); setQuery(""); setNotice(""); }}>{Number(y) - 1911} 年{y === personnelFilterYear(now) && <i>當年</i>}{year === y && <Check size={13}/>}</button>)}</div>
-      <label className="ss-site-filter">案場<select value={site} onChange={e => setSite(e.target.value)}><option value="">全部案場</option>{sites.map(name => <option key={name}>{name}</option>)}</select></label>
+      <label className="ss-site-filter">案場<select value={effectiveSite} onChange={e => setSite(e.target.value)}><option value="">全部案場</option>{sites.map(name => <option key={name}>{name}</option>)}</select></label>
       <div className="ss-search"><Search size={16}/><input type="search" aria-label="搜尋編排" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜尋案名、人員或區域"/></div>
     </section>
     {notice && <div role="status" className="ss-notice"><Check size={16}/>{notice}<button aria-label="關閉提示" onClick={() => setNotice("")}><X size={14}/></button></div>}

@@ -39,7 +39,7 @@ import { SalesOverview, SalesFilters } from "./SalesOverview.jsx";
 import { OperationsOverview, OperationsFilters, OperationsSearch, VehicleReminders, AttendanceControls } from "./OperationsOverview.jsx";
 import { PermissionsOverview, PermissionSectionHeading } from "./AdministrationOverview.jsx";
 import { quoteOverviewStats, invoiceOverviewStats } from "./salesOverview.js";
-import { filterPersonnel, personnelFilterYear, personnelYearGroups, personnelYearOptions, personnelForYear } from "./personnelFilters.js";
+import { filterPersonnel, personnelDefaultYear, personnelFilterYear, personnelYearGroups, personnelYearOptions, personnelForYear } from "./personnelFilters.js";
 import { formatEmployeePhone } from "./employeePhone.js";
 import { employeeSiteForYear, hasEmployeeSiteYear, withEmployeeSiteYear } from "./employeeSites.js";
 import { employeeSalaryForYear, withEmployeeSalaryYear } from "./employeeSalary.js";
@@ -1994,10 +1994,11 @@ export function EmployeesView({ ctx }) {
   const currentYear = personnelFilterYear(ctx.now);
   const years = useMemo(() => personnelYearOptions(contracts, currentYear, employees), [contracts, currentYear, employees]);
   const [selectedYear, setSelectedYear] = useState(null);
-  const filterYear = years.includes(selectedYear) ? selectedYear : currentYear;
+  const [modal, setModal] = useState(null);
+  const filterYear = modal?.year ?? (years.includes(selectedYear) ? selectedYear : personnelDefaultYear(ctx.now));
+  const openEmployee = (mode, data) => setModal({ mode, data, year: filterYear });
   const siteGroups = useMemo(() => personnelYearGroups(contracts, filterYear), [contracts, filterYear]);
   const filterSiteOptions = useMemo(() => [...new Set(siteGroups.flatMap(group => group.options))], [siteGroups]);
-  const [modal, setModal] = useState(null); // {mode, data}
   const [query, setQuery] = useState("");
   const [companyFilter, setCompanyFilter] = useState("全部");
   const [siteFilter, setSiteFilter] = useState("全部");
@@ -2062,10 +2063,10 @@ export function EmployeesView({ ctx }) {
         query={query} onQueryChange={setQuery} site={effectiveSiteFilter} sites={filterSiteOptions} siteGroups={siteGroups} onSiteChange={setSiteFilter}
         year={filterYear} years={years} onYearChange={value => { setSelectedYear(value); setSiteFilter("全部"); }}
         company={companyFilter} companies={companyTabs} onCompanyChange={setCompanyFilter}
-        onPrint={() => window.print()} onNew={() => setModal({ mode: "new", data: emptyEmployee })} />
+        onPrint={() => window.print()} onNew={() => openEmployee("new", emptyEmployee)} />
 
       {filtered.length === 0 ? (
-        <EmptyState icon={Users} text={employees.length ? "沒有符合目前篩選條件的人員。" : "尚未建立任何員工資料。"} action={!employees.length && <Btn variant="brass" icon={Plus} onClick={() => setModal({ mode: "new", data: emptyEmployee })}>新增第一位員工</Btn>} />
+        <EmptyState icon={Users} text={employees.length ? "沒有符合目前篩選條件的人員。" : "尚未建立任何員工資料。"} action={!employees.length && <Btn variant="brass" icon={Plus} onClick={() => openEmployee("new", emptyEmployee)}>新增第一位員工</Btn>} />
       ) : (
         <Table className="personnel-table" columnWidths={PERSONNEL_COLUMN_WIDTHS} columns={["姓名", "部門", "職位", "投保公司", "到職日", "離職日", "薪資總額", "聯絡方式", "銀行帳號", "投保級距", "狀態", "所屬案場", ""]}>
           {sortedFiltered.map((e) => (
@@ -2097,7 +2098,7 @@ export function EmployeesView({ ctx }) {
               <td className="personnel-site-cell" style={td}><span className="personnel-site-name">{siteOf(e) || "—"}</span></td>
               <td style={{ ...td, textAlign: "right" }}>
                 <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
-                  <Btn size="sm" icon={Pencil} onClick={() => setModal({ mode: "edit", data: e })}>編輯</Btn>
+                  <Btn size="sm" icon={Pencil} onClick={() => openEmployee("edit", e)}>編輯</Btn>
                   <Btn size="sm" variant="danger" icon={Trash2} onClick={() => askDelete(`確定要刪除員工「${e.name}」嗎？`, () => persist.employees(employees.filter((x) => x.id !== e.id)))} />
                 </div>
               </td>

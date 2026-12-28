@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { personnelFilterYear, personnelSiteFilterOptions, personnelSiteFilterGroups, filterPersonnel, personnelYearOptions, personnelYearGroups, personnelForYear } from "../src/personnelFilters.js";
+import { personnelDefaultYear, personnelFilterYear, personnelSiteFilterOptions, personnelSiteFilterGroups, filterPersonnel, personnelYearOptions, personnelYearGroups, personnelForYear } from "../src/personnelFilters.js";
+import { staffingYears } from "../src/siteStaffing.js";
 
 const contracts = [
   {title:"115年度案場",startDate:"2026-01-01",endDate:"2026-12-31"},
@@ -24,6 +25,23 @@ test("年度依起訖日期分組，跨年契約列在兩組但不改寫儲存�
 test("台灣跨年時切換年度，不受瀏覽器所在地時區影響",()=>{
   assert.equal(personnelFilterYear(new Date("2026-12-31T15:59:59Z")),"2026");
   assert.equal(personnelFilterYear(new Date("2026-12-31T16:00:00Z")),"2027");
+});
+test("人員管理及場域編排每年台灣時間 12 月 1 日起預選隔年，元旦不再多跳一年", () => {
+  for (const year of [2026, 2027, 2028]) {
+    const next = year + 1;
+    assert.equal(personnelDefaultYear(new Date(`${year}-11-30T15:59:59.999Z`)), String(year));
+    assert.equal(personnelDefaultYear(new Date(`${year}-11-30T16:00:00.000Z`)), String(next));
+    assert.equal(personnelDefaultYear(new Date(`${year}-12-31T15:59:59.999Z`)), String(next));
+    assert.equal(personnelDefaultYear(new Date(`${year}-12-31T16:00:00.000Z`)), String(next));
+  }
+});
+test("12 月預設下一年，兩張清單仍保留當年度且不提前開放後年", () => {
+  const now = new Date("2026-12-01T00:00:00+08:00");
+  const actual = personnelFilterYear(now);
+  assert.equal(actual, "2026");
+  for (const years of [personnelYearOptions([], actual), staffingYears([], [], now)]) {
+    assert.deepEqual(years, [actual, personnelDefaultYear(now)]);
+  }
 });
 test("上下界含當年度首末日，空日期沿用契約管理規則且案名去重",()=>{
   assert.deepEqual(personnelSiteFilterOptions([
