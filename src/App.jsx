@@ -43,6 +43,7 @@ import { filterPersonnel, personnelDefaultYear, personnelFilterYear, personnelYe
 import { formatEmployeePhone } from "./employeePhone.js";
 import { employeeSiteForYear, hasEmployeeSiteYear, withEmployeeSiteYear } from "./employeeSites.js";
 import { employeeSalaryForYear, withEmployeeSalaryYear } from "./employeeSalary.js";
+import EmployeeContributionFields from "./EmployeeContributionFields.jsx";
 import { VEHICLE_DEADLINES, vehicleHasDeadline } from "./vehicleDeadlines.js";
 import { vehicleOwnerOptions, vehicleOwnerName } from "./vehicleOwners.js";
 import WebsiteInbox from "./WebsiteInbox.jsx";
@@ -2196,11 +2197,7 @@ function EmployeeForm({ data, contracts, years, initialYear, onSave, onCancel })
         <AmountListEditor label="減項（遲到扣款等其他項目）" items={salary.deductions} setItems={(v) => changeSalary({ deductions: v })} tone="danger" />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 18 }}>
-        <Field label="勞保自負額"><TextInput aria-label="員工勞保自負額" type="number" value={salary.laborInsurance} onChange={setSalary("laborInsurance")} /></Field>
-        <Field label="健保自付額"><TextInput aria-label="員工健保自付額" type="number" value={salary.healthInsurance} onChange={setSalary("healthInsurance")} /></Field>
-        <Field label="勞退自付額"><TextInput aria-label="員工勞退自付額" type="number" value={salary.pensionSelf} onChange={setSalary("pensionSelf")} /></Field>
-      </div>
+      <EmployeeContributionFields year={siteYear} salary={salary} setSalary={setSalary} Input={TextInput} />
 
       <AdvanceListEditor label="預設借支" items={salary.advances} setItems={(v) => changeSalary({ advances: v })} />
 

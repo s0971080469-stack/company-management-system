@@ -1,0 +1,137 @@
+.contribution-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.contribution-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  color: #56647a;
+  font-size: 12px;
+  font-weight: 600;
+}
+.contribution-label button, .contribution-dialog header button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  cursor: pointer;
+  color: #096e6a;
+  background: #e8f5f3;
+  border: 1px solid #c5e5df;
+  border-radius: 7px;
+}
+.contribution-label button:hover { background: #d4eeea; border-color: #42948a; }
+.contribution-dialog {
+  width: min(660px, calc(100% - 24px));
+  max-width: none;
+  max-height: 88vh;
+  max-height: min(740px, 90dvh);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: #1c3548;
+  font: 14px/1.5 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  box-shadow: 0 24px 70px #0f23364d;
+  overscroll-behavior: contain;
+}
+.contribution-dialog[open] { display: flex; flex-direction: column; }
+.contribution-dialog::backdrop { background: #13263980; }
+.contribution-dialog header, .contribution-dialog footer, .contribution-dialog a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.contribution-dialog header {
+  background: linear-gradient(108deg, #142c40, #1c4857);
+  color: #fff;
+  padding: 14px 20px;
+}
+.contribution-dialog header > svg { color: #84dfd2; }
+.contribution-dialog h3 { margin: 0; font-size: 18px; letter-spacing: .04em; }
+.contribution-dialog header button {
+  margin-left: auto;
+  color: #fff;
+  background: #ffffff12;
+  border-color: #ffffff30;
+  width: 32px;
+  height: 32px;
+}
+.contribution-dialog header button:hover { background: #ffffff30; }
+.contribution-draft {
+  background: #ffebc6;
+  color: #864906;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.contribution-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  padding: 16px 20px 0;
+}
+.contribution-tools label { color: #506477; font-size: 12px; font-weight: 600; }
+.contribution-tools select, .contribution-tools input {
+  display: block;
+  font-family: inherit;
+  font-size: 14px;
+  background: #fff;
+  color: #183548;
+  width: 100%;
+  margin-top: 5px;
+  padding: 0 10px;
+  height: 38px;
+  border: 1px solid #d3dee6;
+  border-radius: 8px;
+}
+.contribution-wage { flex: 1; min-width: 160px; max-width: 228px; margin-left: auto; }
+.contribution-wage span { display: block; position: relative; }
+.contribution-wage svg { position: absolute; left: 10px; top: 12px; color: #65788b; }
+.contribution-wage input { padding-left: 32px; }
+.contribution-note { margin: 10px 20px 14px; font-size: 13px; color: #546a7b; }
+.contribution-scroll {
+  overflow: auto;
+  min-height: 122px;
+  overscroll-behavior: contain;
+  font-variant-numeric: tabular-nums;
+}
+.contribution-scroll table { width: 100%; border-spacing: 0; text-align: right; white-space: nowrap; }
+.contribution-scroll th, .contribution-scroll td { padding: 10px 18px; border-bottom: 1px solid #e6edf1; }
+.contribution-scroll th { background: #edf3f7; color: #42596b; position: sticky; top: 0; font-size: 13px; }
+.contribution-scroll tr > :first-child { color: #617587; text-align: center; }
+.contribution-scroll tr > :nth-child(2) { text-align: left; }
+.contribution-scroll tr > :nth-child(4) { font-weight: 700; color: #00746c; }
+.contribution-scroll tbody tr:nth-child(even) { background: #f8fafc; }
+.contribution-scroll tbody tr:hover { background: #e7f5f2; }
+.contribution-missing { margin: 18px 20px 24px; }
+.contribution-dialog footer {
+  justify-content: space-between;
+  padding: 14px 20px;
+  font-size: 13px;
+  color: #586b7b;
+  border-top: 1px solid #dce5eb;
+}
+.contribution-dialog a { color: #006c67; font-weight: 700; text-decoration: none; gap: 4px; white-space: nowrap; }
+.contribution-dialog a:hover { text-decoration: underline; }
+@media (max-width: 600px) {
+  .contribution-fields { grid-template-columns: 1fr; }
+  .contribution-label button { width: 34px; height: 34px; }
+  .contribution-dialog header, .contribution-dialog footer { padding: 10px 12px; }
+  .contribution-dialog footer { font-size: 12px; }
+  .contribution-tools { display: grid; grid-template-columns: 2fr 3fr; padding: 12px 12px 0; gap: 8px; }
+  .contribution-tools label { min-width: 0; }
+  .contribution-wage { width: 100%; max-width: none; }
+  .contribution-wage:nth-child(3) { grid-column: 1 / -1; }
+  .contribution-tools select, .contribution-tools input { padding-right: 2px; font-size: 16px; }
+  .contribution-tools select { padding-left: 4px; }
+  .contribution-note { margin: 8px 12px 10px; font-size: 12px; }
+  .contribution-scroll table { font-size: 13px; }
+  .contribution-scroll th, .contribution-scroll td { padding: 9px 5px; }
+  .contribution-scroll th { font-size: 12px; }
+}
