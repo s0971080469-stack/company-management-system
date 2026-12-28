@@ -1,10 +1,10 @@
-import { personnelFilterYear, personnelYearOptions } from "./personnelFilters.js";
+import { personnelDefaultYear, personnelFilterYear, personnelYearOptions } from "./personnelFilters.js";
 import { employeeSalaryForYear } from "./employeeSalary.js";
 import { payrollNetAmount } from "./payrollApproval.js";
 
 export function staffingYears(contracts, rows, now = new Date()) {
-  const current = personnelFilterYear(now);
-  return [...new Set([...personnelYearOptions(contracts, current), ...rows.map(r => String(r.year))])]
+  const years = personnelYearOptions(contracts, personnelFilterYear(now), [], personnelDefaultYear(now));
+  return [...new Set([...years, ...rows.map(r => String(r.year))])]
     .filter(y => /^\d{4}$/.test(y) && Number(y) >= 1912 && Number(y) <= 9999)
     .sort((a, b) => Number(a) - Number(b));
 }

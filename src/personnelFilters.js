@@ -15,18 +15,19 @@ export function personnelSitesForYear(contracts, year) {
     .map(contract => contract.title).filter(title => title && !["公司總部", "機動組"].includes(title)))];
 }
 
-export function personnelYearOptions(contracts, currentYear, employees = []) {
-  const nextYear = Number(currentYear) + 1;
-  const years = new Set([Number(currentYear), nextYear]);
+export function personnelYearOptions(contracts, currentYear, employees = [], defaultYear = currentYear) {
+  // Keep the actual year and always offer one year beyond the initial selection.
+  const lastYear = Number(defaultYear) + 1;
+  const years = new Set([Number(currentYear), Number(defaultYear), lastYear]);
   for (const employee of employees) {
     for (const year of [...Object.keys(employee.siteAssignments || {}), ...Object.keys(employee.salaryByYear || {}), personnelResignationYear(employee)]) {
-      if (/^\d{4}$/.test(year) && Number(year) >= 1912 && Number(year) <= nextYear) years.add(Number(year));
+      if (/^\d{4}$/.test(year) && Number(year) >= 1912 && Number(year) <= lastYear) years.add(Number(year));
     }
   }
   for (const contract of contracts) {
     const start = Number((contract.startDate || contract.endDate || String(currentYear)).slice(0, 4));
     const end = Number((contract.endDate || String(currentYear)).slice(0, 4));
-    for (let year = Math.max(1912, start); year <= Math.min(nextYear, end); year++) years.add(year);
+    for (let year = Math.max(1912, start); year <= Math.min(lastYear, end); year++) years.add(year);
   }
   return [...years].sort((a, b) => a - b).map(String);
 }
@@ -72,7 +73,7 @@ const taipeiYear = new Intl.DateTimeFormat("en", { timeZone: "Asia/Taipei", year
 const taipeiMonth = new Intl.DateTimeFormat("en", { timeZone: "Asia/Taipei", month: "numeric" });
 export const personnelFilterYear = (now = new Date()) => taipeiYear.format(now);
 
-// December changes the initial selection, not the calendar year or the available tabs.
+// The planning year advances on December 1. The calendar label still follows January 1.
 export function personnelDefaultYear(now = new Date()) {
   const year = personnelFilterYear(now);
   return taipeiMonth.format(now) === "12" ? String(Number(year) + 1) : year;

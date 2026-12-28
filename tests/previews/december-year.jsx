@@ -33,7 +33,7 @@ function Preview() {
       <label>模擬台灣時間 <select value={date} onChange={e => setDate(e.target.value)} style={{ padding: 7, border: "1px solid #b9cfd9", borderRadius: 7 }}>
         {dates.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
-      <small>僅使用測試資料。切換模擬時間會重新開啟清單，方便檢查預設年度。</small>
+      <small>僅使用模擬資料。每年 12 月 1 日預選隔年，同時開放後年。切換時間可重新檢查預設年度。</small>
     </section>
     {page === "人員管理" ? <EmployeesView key={date} ctx={ctx}/> : <SiteStaffing key={date} ctx={ctx}/>}
   </main>;

@@ -35,13 +35,28 @@ test("人員管理及場域編排每年台灣時間 12 月 1 日起預選隔年�
     assert.equal(personnelDefaultYear(new Date(`${year}-12-31T16:00:00.000Z`)), String(next));
   }
 });
-test("12 月預設下一年，兩張清單仍保留當年度且不提前開放後年", () => {
-  const now = new Date("2026-12-01T00:00:00+08:00");
-  const actual = personnelFilterYear(now);
-  assert.equal(actual, "2026");
-  for (const years of [personnelYearOptions([], actual), staffingYears([], [], now)]) {
-    assert.deepEqual(years, [actual, personnelDefaultYear(now)]);
+test("台灣時間 12 月 1 日兩頁同步開放後年，預選隔年，即使沒有契約或人員也可選", () => {
+  for (const [instant, selected, expected] of [
+    ["2026-11-30T15:59:59.999Z", "2026", ["2026", "2027"]],
+    ["2026-11-30T16:00:00.000Z", "2027", ["2026", "2027", "2028"]],
+    ["2026-12-31T15:59:59.999Z", "2027", ["2026", "2027", "2028"]],
+    ["2026-12-31T16:00:00.000Z", "2027", ["2027", "2028"]],
+    ["2027-11-30T16:00:00.000Z", "2028", ["2027", "2028", "2029"]],
+  ]) {
+    const now = new Date(instant);
+    const defaultYear = personnelDefaultYear(now);
+    assert.equal(defaultYear, selected);
+    assert.deepEqual(personnelYearOptions([], personnelFilterYear(now), [], defaultYear), expected);
+    assert.deepEqual(staffingYears([], [], now), expected);
   }
+});
+test("12 月保留歷史資料年度，手動選後年不會讓選項再向後延伸", () => {
+  const now = new Date("2026-12-01T00:00:00+08:00");
+  const allContracts = [...contracts, {title:"跨年工程", startDate:"2026-01-01", endDate:"2030-12-31"}];
+  const staff = [{ siteAssignments: { 2025: "舊案場" }, salaryByYear: { 2028: {}, 2029: {} } }];
+  const options = personnelYearOptions(allContracts, personnelFilterYear(now), staff, personnelDefaultYear(now));
+  assert.deepEqual(options, ["2025", "2026", "2027", "2028"]);
+  assert.deepEqual(staffingYears(allContracts, [{year:"2025"}, {year:"2028"}], now), options);
 });
 test("上下界含當年度首末日，空日期沿用契約管理規則且案名去重",()=>{
   assert.deepEqual(personnelSiteFilterOptions([
@@ -69,7 +84,7 @@ test("上方年度控制與員工編輯有各自年度選擇，清單名稱仍�
   assert.match(view,/setSiteFilter\(effectiveSiteFilter\)/);
 });
 
-test("保留舊年度入口並提供當年及明年，不提前顯示更後年度",()=>{
+test("預選當年時保留舊年度入口並提供當年及明年",()=>{
   assert.deepEqual(personnelYearOptions(contracts,"2026"),["2026","2027"]);
   assert.deepEqual(personnelYearOptions(contracts,"2027"),["2026","2027","2028"]);
   assert.deepEqual(personnelYearOptions([],"2026"),["2026","2027"]);

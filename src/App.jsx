@@ -1992,10 +1992,11 @@ export function EmployeesView({ ctx }) {
   const { employees, contracts, persist, askDelete } = ctx;
   const siteOptions = [...SITE_FIXED_OPTIONS, ...Array.from(new Set(contracts.map((c) => c.title).filter(Boolean)))];
   const currentYear = personnelFilterYear(ctx.now);
-  const years = useMemo(() => personnelYearOptions(contracts, currentYear, employees), [contracts, currentYear, employees]);
+  const defaultYear = personnelDefaultYear(ctx.now);
+  const years = useMemo(() => personnelYearOptions(contracts, currentYear, employees, defaultYear), [contracts, currentYear, employees, defaultYear]);
   const [selectedYear, setSelectedYear] = useState(null);
   const [modal, setModal] = useState(null);
-  const filterYear = modal?.year ?? (years.includes(selectedYear) ? selectedYear : personnelDefaultYear(ctx.now));
+  const filterYear = modal?.year ?? (years.includes(selectedYear) ? selectedYear : defaultYear);
   const openEmployee = (mode, data) => setModal({ mode, data, year: filterYear });
   const siteGroups = useMemo(() => personnelYearGroups(contracts, filterYear), [contracts, filterYear]);
   const filterSiteOptions = useMemo(() => [...new Set(siteGroups.flatMap(group => group.options))], [siteGroups]);

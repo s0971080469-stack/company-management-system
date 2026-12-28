@@ -4,7 +4,7 @@ import { staffingYears, staffingContracts, filterStaffing, staffingStats, staffi
 import { staffingContractsFixture as contracts, staffingRowsFixture as rows, staffingEmployeesFixture as staff } from "./fixtures/site-staffing.js";
 
 test("年度依台灣日期，契約只提供所選年度，跨年度契約可在兩年選取", () => {
-  assert.deepEqual(staffingYears(contracts,rows,new Date("2026-12-26T00:00:00Z")),["2025","2026","2027"]);
+  assert.deepEqual(staffingYears(contracts,rows,new Date("2026-12-26T00:00:00Z")),["2025","2026","2027","2028"]);
   assert.ok(staffingYears([],[],new Date("2026-12-31T16:30:00Z")).includes("2028"));
   assert.equal(staffingContracts(contracts,"2026").length,4);
   assert.equal(staffingContracts(contracts,"2027").length,2);
