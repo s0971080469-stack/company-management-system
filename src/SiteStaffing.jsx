@@ -4,7 +4,7 @@ import { Plus, Search, ChevronDown, Check, X, Users, Download, Pencil, Copy, Tra
 import { personnelFilterYear } from "./personnelFilters.js";
 import { employeeSiteForYear } from "./employeeSites.js";
 import { companyFilterColor } from "./CompanyFilterButton.jsx";
-import { staffingYears, staffingContracts, filterStaffing, staffingStats, staffingContact, staffingSiteColors, cleanStaffingDraft, changeStaffingRow } from "./siteStaffing.js";
+import { staffingYears, staffingContracts, filterStaffing, staffingStats, staffingContact, staffingSiteColors, cleanStaffingDraft, changeStaffingRow, planStaffingCopy, applyStaffingCopy } from "./siteStaffing.js";
 import "./SiteStaffing.css";
 
 const money = value => Number(value).toLocaleString("zh-TW", { maximumFractionDigits: 2 });
@@ -85,11 +85,52 @@ function StaffingEditor({ modal, contracts, employees, rows, onSave, onClose, bu
   </section></div>, document.body);
 }
 
+function YearCopyDialog({ plan, onClose, onConfirm, busy, error }) {
+  const dialog = useRef(null);
+  const { year, sourceYear, sourceCount, targetCount, drafts } = plan;
+  const count = drafts.length, skipped = sourceCount - count;
+  useEffect(() => {
+    const el = dialog.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return createPortal(
+    <dialog ref={dialog} className="site-staffing ss-year-copy" aria-labelledby="ss-copy-title"
+      onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}>
+      <header className="ss-modal-heading">
+        <h2 id="ss-copy-title"><Copy size={19}/>複製上年度編排</h2>
+        <button className="ss-icon-button" aria-label="關閉複製視窗" disabled={busy} onClick={onClose}><X size={19}/></button>
+      </header>
+      <div className="ss-copy-body">
+        <div className="ss-copy-years">
+          <div><span>來源年度</span><strong>{roc(sourceYear)}</strong><small>共 {sourceCount} 筆</small></div>
+          <ArrowRight size={20} aria-hidden="true"/>
+          <div><span>複製到</span><strong>{roc(year)}</strong><small>已有 {targetCount} 筆</small></div>
+        </div>
+        {!sourceCount ? <p>{roc(sourceYear)}尚無編排可複製。請先切換到要新增編排的年度。</p>
+          : !count ? <p>{roc(sourceYear)}的 {sourceCount} 筆編排都已複製或有相同內容，不會重複新增。</p>
+          : <>
+            <p>將新增 <strong>{count} 筆</strong>，{skipped > 0 && <>略過 {skipped} 筆已複製或內容相同的編排，</>}不會覆蓋原有資料。</p>
+            <p className="ss-copy-detail">整年度的案名、人員、負責區域、薪資及備註會一併複製。你可以在 {roc(year)} 修改案名或改選契約，不影響 {roc(sourceYear)}。</p>
+          </>}
+        {error && <div role="alert" className="ss-error"><AlertCircle size={16}/>{error}</div>}
+      </div>
+      <footer className="ss-modal-footer">
+        <button className="ss-button" disabled={busy} onClick={onClose}>{count ? "取消" : "關閉"}</button>
+        {count > 0 && <button className="ss-button ss-primary" disabled={busy} onClick={onConfirm}>
+          {busy ? <><Loader2 className="ss-spin" size={16}/>複製中</> : <>確認複製 {count} 筆</>}
+        </button>}
+      </footer>
+    </dialog>, document.body
+  );
+}
+
 export default function SiteStaffing({ ctx }) {
   const { siteStaffing: rows = [], contracts = [], employees = [], persist, now = new Date(), currentUser } = ctx;
   const [year, setYear] = useState(() => personnelFilterYear(now));
   const [site, setSite] = useState(""), [query, setQuery] = useState("");
   const [modal, setModal] = useState(null), [deleting, setDeleting] = useState(null);
+  const [copyPlan, setCopyPlan] = useState(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState("");
   const busyRef = useRef(false);
   const exportingRef = useRef(false);
@@ -101,7 +142,22 @@ export default function SiteStaffing({ ctx }) {
   const sites = [...new Set(yearRows.map(r => r.siteName))];
   const open = (record = null, duplicate = false) => {
     setError(""); setNotice("");
-    setModal({ original: duplicate ? null : record, draft: record ? { ...record, ...(duplicate ? { id: "", createdAt: undefined, createdBy: undefined } : {}) } : { year, siteName: "", contractId: "", company: "", personName: "", employeeId: "", area: "", salary: "", note: "" } });
+    setModal({ original: duplicate ? null : record, draft: record ? { ...record, ...(duplicate ? { id: "", copiedFromId: undefined, createdAt: undefined, createdBy: undefined } : {}) } : { year, siteName: "", contractId: "", company: "", personName: "", employeeId: "", area: "", salary: "", note: "" } });
+  };
+  const openYearCopy = () => {
+    setError(""); setNotice("");
+    setCopyPlan(planStaffingCopy(rows, contracts, year));
+  };
+  const copyPreviousYear = async () => {
+    if (busyRef.current || !copyPlan?.drafts.length) return;
+    busyRef.current = true; setBusy(true); setError("");
+    try {
+      const next = applyStaffingCopy(rows, contracts, copyPlan, currentUser?.name || "管理員");
+      if (!await persist.siteStaffing(next)) throw new Error("複製未完成，請確認連線或重新載入最新編排後再試。");
+      setCopyPlan(null); setSite(""); setQuery("");
+      setNotice(`已從 ${roc(copyPlan.sourceYear)} 複製 ${copyPlan.drafts.length} 筆至 ${roc(copyPlan.year)}，可直接編輯。`);
+    } catch (e) { setError(e.message || "複製失敗，請稍後再試。"); }
+    finally { busyRef.current = false; setBusy(false); }
   };
   const save = async raw => {
     if (busyRef.current) return;
@@ -146,7 +202,13 @@ export default function SiteStaffing({ ctx }) {
     </section>
     {notice && <div role="status" className="ss-notice"><Check size={16}/>{notice}<button aria-label="關閉提示" onClick={() => setNotice("")}><X size={14}/></button></div>}
     {exportError && <div role="alert" className="ss-error">{exportError}</div>}
-    <section className="ss-table-card"><div className="ss-table-heading"><div><span className="ss-table-symbol"><ClipboardList size={20}/></span><h3>{roc(year)}人員編排表</h3><span className="ss-count">{visible.length} 筆</span></div><button className="ss-button ss-export" disabled={!visible.length || exporting} onClick={exportExcel}>{exporting ? <Loader2 className="ss-spin" size={16}/> : <Download size={16}/>}匯出 Excel</button></div>
+    <section className="ss-table-card"><div className="ss-table-heading">
+      <div><span className="ss-table-symbol"><ClipboardList size={20}/></span><h3>{roc(year)}人員編排表</h3><span className="ss-count">{visible.length} 筆</span></div>
+      <div className="ss-table-actions">
+        <button className="ss-button ss-copy-year" disabled={busy} onClick={openYearCopy}><Copy size={15}/>複製上年度編排</button>
+        <button className="ss-button ss-export" disabled={!visible.length || exporting} onClick={exportExcel}>{exporting ? <Loader2 className="ss-spin" size={16}/> : <Download size={16}/>}匯出 Excel</button>
+      </div>
+    </div>
       {visible.length ? <div className="ss-table-scroll" tabIndex={0} role="region" aria-label="人員編排表，可左右捲動"><table><colgroup><col style={{ width: 48 }}/><col style={{ width: "22%" }}/><col style={{ width: "10%" }}/><col style={{ width: "15%" }}/><col style={{ width: "17%" }}/><col style={{ width: 110 }}/><col style={{ width: "13%" }}/><col style={{ width: 104 }}/></colgroup><thead><tr>{["序號", "案名", "負責人員", "負責區域", "聯絡方式", "薪資（NT$）", "備註", "操作"].map(h => <th key={h}>{h}</th>)}</tr></thead><tbody>{visible.map((r, index) => {
         const color = companyFilterColor(r.company || "其他");
         const tint = siteColors.get(r.siteName.trim()), contact = staffingContact(r, employees);
@@ -156,6 +218,7 @@ export default function SiteStaffing({ ctx }) {
         : <div className="ss-empty"><span><Building2 size={30}/></span><h3>{yearRows.length ? "沒有符合條件的編排" : `${roc(year)}尚未建立編排`}</h3><p>{yearRows.length ? "試著更換案場或清除搜尋關鍵字。" : "從第一個案場開始，安排人員、負責區域與薪資。"}</p><button className="ss-button ss-primary" onClick={() => yearRows.length ? (setQuery(""), setSite("")) : open()}>{yearRows.length ? "清除篩選" : "新增第一筆編排"}</button></div>}
       <div className="ss-table-foot"><span><CalendarDays size={14}/>{roc(year)}專屬表格</span><span>同一人員可編排多個案場 · 薪資不連動薪資表</span></div>
     </section>
+    {copyPlan && <YearCopyDialog plan={copyPlan} onClose={() => setCopyPlan(null)} onConfirm={copyPreviousYear} busy={busy} error={error}/>}
     {modal && <StaffingEditor key={modal.original?.id || "new"} modal={modal} contracts={contracts} employees={employees} rows={rows} onSave={save} onClose={() => { if (!busy) setModal(null); }} busy={busy} error={error}/>}
     {deleting && createPortal(<div className="ss-modal-backdrop"><section role="alertdialog" aria-modal="true" aria-labelledby="ss-delete-title" className="site-staffing ss-delete-dialog"><h3 id="ss-delete-title">刪除這筆編排？</h3><p>{roc(deleting.year)} · {deleting.siteName}<br/>{deleting.personName} ／ {deleting.area || "未填區域"}</p><p className="ss-muted">只刪除此筆編排，不會刪除員工或其他年度資料。</p>{error && <p role="alert" className="ss-error">{error}</p>}<div><button autoFocus className="ss-button" disabled={busy} onClick={() => setDeleting(null)}>取消</button><button className="ss-button ss-danger" disabled={busy} onClick={remove}>確認刪除</button></div></section></div>, document.body)}
   </div>;

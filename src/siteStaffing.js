@@ -70,3 +70,57 @@ export function changeStaffingRow(rows, next, original = null) {
   if (!next?.id || rows.some(r => r.id === next.id)) throw new Error("編排編號重複，請重新新增。");
   return [...rows, next];
 }
+
+// Count identical manual entries individually. Two shifts from the same year
+// may legitimately have the same details and must not collapse into one.
+function assignmentKey(row) {
+  return JSON.stringify([row.siteName, row.company || "", row.employeeId || "", row.personName,
+    row.area || "", String(row.salary ?? ""), row.note || ""]);
+}
+
+export function planStaffingCopy(rows, contracts, targetYear) {
+  const year = String(targetYear);
+  if (!/^\d{4}$/.test(year) || Number(year) < 1912) throw new Error("請選擇有效年度。");
+  const sourceYear = String(Number(year) - 1);
+  const source = filterStaffing(rows, { year: sourceYear });
+  const target = filterStaffing(rows, { year });
+  const activeContracts = new Set(staffingContracts(contracts, year).map(c => c.id));
+  const copied = new Set();
+  const manual = new Map();
+  for (const row of target) {
+    if (row.copiedFromId) copied.add(row.copiedFromId);
+    else {
+      const key = assignmentKey(row);
+      manual.set(key, (manual.get(key) || 0) + 1);
+    }
+  }
+  const drafts = [];
+  for (const row of source) {
+    if (copied.has(row.id)) continue;
+    const key = assignmentKey(row);
+    if (manual.get(key)) {
+      manual.set(key, manual.get(key) - 1);
+      continue;
+    }
+    // Keep the original name. Only a contract covering both years can stay linked.
+    drafts.push({
+      year, copiedFromId: row.id, siteName: row.siteName, company: row.company || "",
+      contractId: activeContracts.has(row.contractId) ? row.contractId : "",
+      personName: row.personName, employeeId: row.employeeId || "",
+      area: row.area || "", salary: row.salary ?? "", note: row.note || "",
+    });
+  }
+  return { year, sourceYear, sourceCount: source.length, targetCount: target.length, drafts };
+}
+
+export function applyStaffingCopy(rows, contracts, plan, actor) {
+  const latest = planStaffingCopy(rows, contracts, plan.year);
+  if (JSON.stringify(latest) !== JSON.stringify(plan))
+    throw new Error("編排或契約資料已更新，請關閉視窗後重新確認。");
+  if (!latest.drafts.length) return rows;
+  const stamp = new Date().toISOString();
+  return [...rows, ...latest.drafts.map(draft => ({
+    ...draft, id: crypto.randomUUID(),
+    createdAt: stamp, createdBy: actor, updatedAt: stamp, updatedBy: actor,
+  }))];
+}
