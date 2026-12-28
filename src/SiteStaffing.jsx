@@ -5,7 +5,7 @@ import { personnelFilterYear } from "./personnelFilters.js";
 import { formatEmployeePhone } from "./employeePhone.js";
 import { employeeSiteForYear } from "./employeeSites.js";
 import { companyFilterColor } from "./CompanyFilterButton.jsx";
-import { staffingYears, staffingContracts, filterStaffing, staffingStats, staffingContact, staffingSiteColors, cleanStaffingDraft, changeStaffingRow, planStaffingCopy, applyStaffingCopy } from "./siteStaffing.js";
+import { staffingYears, staffingContracts, filterStaffing, staffingStats, staffingContact, selectStaffingPerson, staffingSiteColors, cleanStaffingDraft, changeStaffingRow, planStaffingCopy, applyStaffingCopy } from "./siteStaffing.js";
 import "./SiteStaffing.css";
 
 const money = value => Number(value).toLocaleString("zh-TW", { maximumFractionDigits: 2 });
@@ -53,6 +53,7 @@ function StaffingEditor({ modal, contracts, employees, rows, onSave, onClose, bu
     return () => previous?.focus?.();
   }, []);
   const set = key => event => setDraft(d => ({ ...d, [key]: event.target.value }));
+  const selectPerson = option => setDraft(d => selectStaffingPerson(d, option, employees));
   const contractOptions = staffingContracts(contracts, draft.year).map(c => ({ id: c.id, label: c.title, detail: [c.no, c.contractorCompany].filter(Boolean).join(" · "), company: c.contractorCompany || "" }));
   const employeeOptions = employees.filter(e => e.name?.trim()).map(e => ({ id: e.id, label: e.name, detail: [e.no, employeeSiteForYear(e, draft.year), e.status].filter(Boolean).join(" · ") }));
   const otherCount = rows.filter(r => String(r.year) === String(draft.year) && r.siteName === draft.siteName && r.id !== draft.id).length;
@@ -72,10 +73,9 @@ function StaffingEditor({ modal, contracts, employees, rows, onSave, onClose, bu
           onChange={siteName => setDraft(d => ({ ...d, siteName, contractId: "", company: "" }))}
           onSelect={o => setDraft(d => ({ ...d, siteName: o.label, contractId: o.id, company: o.company || "" }))}/>
         <div className="ss-form-grid"><SearchSelect label="負責人員" value={draft.personName} options={employeeOptions} placeholder="搜尋姓名或自行輸入" customLabel="使用自訂姓名"
-          onChange={personName => setDraft(d => ({ ...d, personName, employeeId: "" }))}
-          onSelect={o => setDraft(d => ({ ...d, personName: o.label, employeeId: o.id }))}/>
+          onChange={label => selectPerson({ id: "", label })} onSelect={selectPerson}/>
           <label className="ss-field">負責區域<input value={draft.area} onChange={set("area")} maxLength={180} placeholder="例如：A 棟 1–3 樓／戶外植栽"/><small>依實際分工自由填寫。</small></label>
-          <label className="ss-field">薪資 <span className="ss-unit">NT$</span><input type="number" min="0" max="99999999" step="0.01" inputMode="decimal" value={draft.salary} onChange={set("salary")} placeholder="自行填入金額"/><small>僅記錄編排金額，不更動人員薪資或薪資表。</small></label>
+          <label className="ss-field">薪資 <span className="ss-unit">NT$</span><input type="number" min="0" max="99999999" step="0.01" inputMode="decimal" value={draft.salary} onChange={set("salary")} placeholder="選取人員後帶入或自行填寫"/><small>選取人員時帶入薪資總額，修改僅限本筆編排。</small></label>
           <label className="ss-field">備註<input value={draft.note} onChange={set("note")} maxLength={300} placeholder="例如：早班／每週一、三、五"/><small>補充班別、工作內容或特殊安排。</small></label>
         </div>
         {otherCount > 0 && <p className="ss-form-hint"><Users size={15}/>同案場目前另有 {otherCount} 筆編排，可依不同區域分工。</p>}

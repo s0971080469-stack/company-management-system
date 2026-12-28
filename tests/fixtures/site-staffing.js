@@ -8,12 +8,16 @@ export const staffingContractsFixture = [
   { id:"c116b", no:"C-116-002", title:"116年度青禾社區公共區域清潔", contractorCompany:"綠石環保", startDate:"2027-01-01", endDate:"2027-12-31" },
 ];
 export const staffingEmployeesFixture = [
-  {id:"e1",name:"林怡安",no:"E-001",status:"在職",siteName:"115年度濱海園區環境清潔維護",phone:"0900000001",email:"lin@example.com"},
-  {id:"e2",name:"陳柏宇",no:"E-002",status:"在職",siteName:"115年度濱海園區環境清潔維護",phone:"0900 000 002",email:"chen@example.com"},
-  {id:"e3",name:"王雅婷",no:"E-003",status:"在職",siteName:"115年度青禾社區公共區域清潔",phone:"0900-000-003",email:"wang@example.com"},
-  {id:"e4",name:"吳志明",no:"E-004",status:"在職",siteName:"機動組",phone:"071234567"},
-  {id:"e5",name:"張淑芬",no:"E-005",status:"在職",siteName:"115年度科技園區駐點服務"},
-  {id:"e6",name:"林佩蓉",no:"E-006",status:"在職",siteName:"公司總部"},
+  {id:"e1",name:"林怡安",no:"E-001",status:"在職",siteName:"115年度濱海園區環境清潔維護",phone:"0900000001",email:"lin@example.com",
+    baseSalary:30000, salaryByYear:{
+      "2026":{baseSalary:31000, additions:[{amount:3500}], deductions:[{amount:500}], laborInsurance:800, healthInsurance:500, pensionSelf:300, advances:[{amount:400}]},
+      "2027":{baseSalary:36000, additions:[{amount:2000}], laborInsurance:1000, healthInsurance:500},
+    }},
+  {id:"e2",name:"陳柏宇",no:"E-002",status:"在職",siteName:"115年度濱海園區環境清潔維護",phone:"0900 000 002",email:"chen@example.com",baseSalary:34000},
+  {id:"e3",name:"王雅婷",no:"E-003",status:"在職",siteName:"115年度青禾社區公共區域清潔",phone:"0900-000-003",email:"wang@example.com",baseSalary:31500},
+  {id:"e4",name:"吳志明",no:"E-004",status:"在職",siteName:"機動組",phone:"071234567",baseSalary:35000},
+  {id:"e5",name:"張淑芬",no:"E-005",status:"在職",siteName:"115年度科技園區駐點服務",baseSalary:33000},
+  {id:"e6",name:"林佩蓉",no:"E-006",status:"在職",siteName:"公司總部",baseSalary:38000},
 ];
 const row = (id, year, contractId, employeeId, area, salary, note) => {
   const c=staffingContractsFixture.find(c=>c.id===contractId), e=staffingEmployeesFixture.find(e=>e.id===employeeId);

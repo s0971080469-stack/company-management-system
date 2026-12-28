@@ -1,4 +1,6 @@
 import { personnelFilterYear, personnelYearOptions } from "./personnelFilters.js";
+import { employeeSalaryForYear } from "./employeeSalary.js";
+import { payrollNetAmount } from "./payrollApproval.js";
 
 export function staffingYears(contracts, rows, now = new Date()) {
   const current = personnelFilterYear(now);
@@ -34,6 +36,19 @@ export function staffingStats(rows) {
 export function staffingContact(row, employees = []) {
   const employee = row.employeeId && employees.find(e => e.id === row.employeeId);
   return { linked: Boolean(employee), phone: employee?.phone || "", email: employee?.email || "" };
+}
+
+// Snapshot the displayed total only on selection. Opening an existing assignment
+// must never replace a saved amount with today's employee settings.
+export function selectStaffingPerson(draft, { id, label }, employees) {
+  const employee = id && employees.find(e => e.id === id);
+  if (!employee) {
+    // Clear the former person's amount when switching to a typed name.
+    return { ...draft, employeeId: "", personName: label, salary: draft.employeeId ? "" : draft.salary };
+  }
+  const total = payrollNetAmount(employeeSalaryForYear(employee, draft.year));
+  return { ...draft, employeeId: employee.id, personName: employee.name,
+    salary: Number.isFinite(total) ? Math.round(total) : "" };
 }
 
 export function staffingSiteColors(rows) {

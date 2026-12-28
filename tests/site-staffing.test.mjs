@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { staffingYears, staffingContracts, filterStaffing, staffingStats, staffingContact, staffingSiteColors, cleanStaffingDraft, changeStaffingRow, planStaffingCopy, applyStaffingCopy } from "../src/siteStaffing.js";
-import { staffingContractsFixture as contracts, staffingRowsFixture as rows } from "./fixtures/site-staffing.js";
+import { staffingYears, staffingContracts, filterStaffing, staffingStats, staffingContact, selectStaffingPerson, staffingSiteColors, cleanStaffingDraft, changeStaffingRow, planStaffingCopy, applyStaffingCopy } from "../src/siteStaffing.js";
+import { staffingContractsFixture as contracts, staffingRowsFixture as rows, staffingEmployeesFixture as staff } from "./fixtures/site-staffing.js";
 
 test("年度依台灣日期，契約只提供所選年度，跨年度契約可在兩年選取", () => {
   assert.deepEqual(staffingYears(contracts,rows,new Date("2026-12-26T00:00:00Z")),["2025","2026","2027"]);
@@ -108,6 +108,40 @@ test("自行填入案名和姓名，薪資空白與零分別保存；擋負數�
   assert.throws(()=>cleanStaffingDraft({...draft,personName:" "}),/負責人員/);
   assert.throws(()=>cleanStaffingDraft({...draft,siteName:" "}),/案名/);
 });
+test("選取負責人員依編排年度帶入加減項、保費、勞退及借支後的薪資總額", () => {
+  const person = { id: "e1", label: "林怡安" };
+  const salary = year => selectStaffingPerson({ year }, person, staff).salary;
+  assert.equal(salary("2026"), 32000);
+  assert.equal(salary("2027"), 36500);
+  assert.equal(salary("2025"), 30000);
+});
+
+test("改選同名人員依 ID 更新金額，手填姓名不沿用前一人薪資，也不以姓名猜測", () => {
+  const employees = [...staff, { id: "other", name: "林怡安", baseSalary: 0 }];
+  const selected = selectStaffingPerson(rows[0], { id: "other", label: "林怡安" }, employees);
+  assert.equal(selected.employeeId, "other");
+  assert.equal(selected.salary, 0);
+  const unlinked = selectStaffingPerson(rows[0], { id: "", label: "陳柏宇" }, employees);
+  assert.equal(unlinked.employeeId, "");
+  assert.equal(unlinked.salary, "");
+  const manual = selectStaffingPerson({ ...unlinked, salary: "8500" }, { id: "", label: "外聘人員" }, employees);
+  assert.equal(manual.salary, "8500");
+  assert.equal(selectStaffingPerson(manual, { id: "e2", label: "陳柏宇" }, employees).salary, 34000);
+});
+
+test("編排手動調整後獨立儲存，原人員、同人其他編排與跨年度複製均不會重新計算", () => {
+  const before = JSON.stringify(staff);
+  const draft = selectStaffingPerson({ year: "2026", siteName: "第二案場" }, { id: "e1", label: "林怡安" }, staff);
+  const record = cleanStaffingDraft({ ...draft, id: "new", salary: "8500.50" });
+  const saved = changeStaffingRow(rows, record);
+  assert.equal(saved.at(-1).salary, 8500.5);
+  assert.equal(saved[0].salary, 32000);
+  assert.equal(JSON.stringify(staff), before);
+  assert.equal(selectStaffingPerson(draft, { id: "e1", label: "林怡安" }, staff).salary, 32000);
+  assert.equal(planStaffingCopy(saved, contracts, "2027").drafts.find(d => d.copiedFromId === "new").salary, 8500.5);
+  assert.ok(!("salaryByYear" in record) && !("baseSalary" in record));
+});
+
 test("聯絡方式依人員 ID 讀取最新資料，同名及手填姓名不誤連結", () => {
   const record = { ...rows[0], phone: "舊快照不可使用" };
   const employees = [{ id: "e1", name: record.personName, phone: "0900-000-001", email: "lin@example.com" },
