@@ -40,6 +40,7 @@ import { OperationsOverview, OperationsFilters, OperationsSearch, VehicleReminde
 import { PermissionsOverview, PermissionSectionHeading } from "./AdministrationOverview.jsx";
 import { quoteOverviewStats, invoiceOverviewStats } from "./salesOverview.js";
 import { filterPersonnel, personnelFilterYear, personnelYearGroups, personnelYearOptions, personnelForYear } from "./personnelFilters.js";
+import { formatEmployeePhone } from "./employeePhone.js";
 import { employeeSiteForYear, hasEmployeeSiteYear, withEmployeeSiteYear } from "./employeeSites.js";
 import { employeeSalaryForYear, withEmployeeSalaryYear } from "./employeeSalary.js";
 import { VEHICLE_DEADLINES, vehicleHasDeadline } from "./vehicleDeadlines.js";
@@ -2079,7 +2080,7 @@ export function EmployeesView({ ctx }) {
                 {fmtMoney(payrollNetAmount(employeeSalaryForYear(e, filterYear)))}
               </td>
               <td style={td}>
-                <div style={{ fontSize: 12.5 }}>{e.phone || "—"}</div>
+                <div style={{ fontSize: 12.5 }}>{formatEmployeePhone(e.phone) || "—"}</div>
                 <div style={{ fontSize: 11.5, color: THEME.muted }}>{e.email || "—"}</div>
               </td>
               <td style={td}>

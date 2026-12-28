@@ -8,10 +8,10 @@ export const staffingContractsFixture = [
   { id:"c116b", no:"C-116-002", title:"116年度青禾社區公共區域清潔", contractorCompany:"綠石環保", startDate:"2027-01-01", endDate:"2027-12-31" },
 ];
 export const staffingEmployeesFixture = [
-  {id:"e1",name:"林怡安",no:"E-001",status:"在職",siteName:"115年度濱海園區環境清潔維護",phone:"0900-000-001",email:"lin@example.com"},
-  {id:"e2",name:"陳柏宇",no:"E-002",status:"在職",siteName:"115年度濱海園區環境清潔維護",phone:"0900-000-002",email:"chen@example.com"},
+  {id:"e1",name:"林怡安",no:"E-001",status:"在職",siteName:"115年度濱海園區環境清潔維護",phone:"0900000001",email:"lin@example.com"},
+  {id:"e2",name:"陳柏宇",no:"E-002",status:"在職",siteName:"115年度濱海園區環境清潔維護",phone:"0900 000 002",email:"chen@example.com"},
   {id:"e3",name:"王雅婷",no:"E-003",status:"在職",siteName:"115年度青禾社區公共區域清潔",phone:"0900-000-003",email:"wang@example.com"},
-  {id:"e4",name:"吳志明",no:"E-004",status:"在職",siteName:"機動組",phone:"0900-000-004"},
+  {id:"e4",name:"吳志明",no:"E-004",status:"在職",siteName:"機動組",phone:"071234567"},
   {id:"e5",name:"張淑芬",no:"E-005",status:"在職",siteName:"115年度科技園區駐點服務"},
   {id:"e6",name:"林佩蓉",no:"E-006",status:"在職",siteName:"公司總部"},
 ];
