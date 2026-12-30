@@ -4,10 +4,27 @@ import {readFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import {fileURLToPath} from "node:url";
 import {build} from "esbuild";
+import { personnelDefaultYear, personnelFilterYear } from "../src/personnelFilters.js";
 const bundle=await build({entryPoints:[fileURLToPath(new URL("../src/ContractFilters.jsx",import.meta.url))],bundle:true,platform:"node",format:"cjs",write:false,packages:"external",loader:{".css":"empty"}});
 const mod={exports:{}};
 new Function("require","module","exports",bundle.outputFiles[0].text)(createRequire(import.meta.url),mod,mod.exports);
 const Filters=mod.exports.default;
+test("契約管理在台灣時間十二月一日預選次年度，可切回舊年度與全部年度", async () => {
+  const source = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const view = source.slice(source.indexOf("export function ContractsView("), source.indexOf("export function ContractBillingView("));
+  const rules = view.slice(view.indexOf("const defaultYear ="), view.indexOf("const KNOWN_COMPANIES"));
+  const resolve = new Function("ctx", "contracts", "selectedYear", "personnelDefaultYear", "personnelFilterYear",
+    rules + "; return { year, yearTabs };");
+  const lookup = (date, selection = null) => resolve({ now: new Date(date) },
+    [{ startDate: "2025-01-01", endDate: "2026-12-31" }], selection, personnelDefaultYear, personnelFilterYear);
+  const december = "2026-11-30T16:00:00Z";
+  assert.equal(lookup("2026-11-30T15:59:59.999Z").year, "2026");
+  assert.deepEqual(lookup(december), { year: "2027", yearTabs: ["全部", "2027", "2026", "2025"] });
+  assert.equal(lookup(december, "2026").year, "2026");
+  assert.equal(lookup(december, "全部").year, "全部");
+  assert.equal(lookup("2026-12-31T16:00:00Z").year, "2027");
+  assert.equal(lookup("2027-11-30T16:00:00Z").year, "2028");
+});
 test("契約篩選字級與粗細對齊估價單並限制在契約篩選區",async()=>{
   const css=await readFile(new URL("../src/ContractFilters.css",import.meta.url),"utf8");
   const typography=css.split("@media")[0];

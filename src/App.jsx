@@ -5237,7 +5237,7 @@ const emptyContract = (vendors) => ({
 export function ContractsView({ ctx }) {
   const { contracts, vendors, sysUsers, isAdmin, persist, askDelete } = ctx;
   const [modal, setModal] = useState(null);
-  const [year, setYear] = useState(String(new Date().getFullYear()));
+  const [selectedYear, setYear] = useState(null);
   const [companyFilter, setCompanyFilter] = useState("全部");
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState(null);
@@ -5247,12 +5247,15 @@ export function ContractsView({ ctx }) {
     else { setSortKey(key); setSortDir("asc"); }
   };
 
+  // 與人員管理同樣於台灣時間 12 月 1 日切換預設年度，保留手動選擇。
+  const defaultYear = personnelDefaultYear(ctx.now);
   const years = Array.from(new Set([
-    String(new Date().getFullYear()),
+    personnelFilterYear(ctx.now), defaultYear,
     ...contracts.map((c) => (c.startDate || "").slice(0, 4)).filter(Boolean),
     ...contracts.map((c) => (c.endDate || "").slice(0, 4)).filter(Boolean),
   ])).sort((a, b) => b.localeCompare(a));
   const yearTabs = ["全部", ...years];
+  const year = yearTabs.includes(selectedYear) ? selectedYear : defaultYear;
   const KNOWN_COMPANIES = BILLING_COMPANY_OPTIONS.filter((o) => o !== "其他");
   const companyTabs = ["全部", ...KNOWN_COMPANIES, "其他"];
   // 契約起訖日期只要跟選定年度有重疊（不是只看起始日期）就要列進該年度，
