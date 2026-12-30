@@ -5345,7 +5345,7 @@ export function ContractsView({ ctx }) {
           {sortedFiltered.map((c) => (
             <tr key={c.id} style={{ background: companyRowColor(c.contractorCompany) }}>
               <td style={{ ...td, fontFamily: FONT_NUM }}>{c.no}</td>
-              <td style={td}><strong>{c.title}</strong></td>
+              <td className="contract-name-cell" style={td}><strong>{c.title}</strong></td>
               <td style={td}>{c.party || "—"}</td>
               <td style={td}>{c.contractorCompany ? <StatusBadge status={BILLING_COMPANY_OPTIONS.includes(c.contractorCompany) ? c.contractorCompany : "其他"} /> : "—"}</td>
               <td style={td}>{c.type}</td>

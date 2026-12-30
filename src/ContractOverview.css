@@ -1,3 +1,5 @@
+.contract-name-cell { width:244px; white-space:normal; }
+.contract-name-cell strong { display:block; max-width:216px; text-wrap:balance; overflow-wrap:anywhere; line-height:1.55; }
 .contract-overview { --co-ink:#203047; --co-muted:#65768a; --co-line:#e1e7ed; color:var(--co-ink); font:14px/1.6 'PingFang TC','Microsoft JhengHei',system-ui,sans-serif; min-width:0; margin-bottom:22px; }
 .contract-overview * { box-sizing:border-box; }
 .contract-overview h2,.contract-overview h3,.contract-overview h4,.contract-overview p { margin:0; }
